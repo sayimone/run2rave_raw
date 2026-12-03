@@ -320,20 +320,26 @@
   }
 
   /* ---------- 노트 차트: 기본은 탭, 오르막에서는 '홀드'(누르고 버티기) ---------- */
-  const HOLD_LEN = 2;   // 박
-  const HOLD_LEAD = 3;  // 초: 홀드 카운트다운을 이만큼 먼저 보여 준다
+  const HOLD_LEN = 2;    // 박: 누르고 버티는 길이
+  const HOLD_COUNT = 3;  // 박: 홀드 앞에 3·2·1을 세는 쉬는 박
+  const HOLD_EVERY = 8;  // 박: 오르막에서 홀드가 돌아오는 주기
+  function upAtBeat(j) {
+    // 아직 오지 않은 박은 그 박에 도착할 위치의 지형으로 본다
+    const ahead = Math.max(0, engine.beatTime(j) - nowT());
+    const kmAhead = run.km + run.speed * ahead / 3600 * run.compress;
+    return terrainAt(Math.min(0.999, kmAhead / course.distanceKm)) === 'up';
+  }
   function note(i) {
     if (i < engine.countIn) return { type: 'rest' };
     while (run.chart.length <= i) {
       const j = run.chart.length;
       if (j < engine.countIn || j <= run.covered) { run.chart.push({ type: 'rest' }); continue; }
-      // 미리 만드는 노트는 그 박에 도착할 위치의 지형으로 정한다
-      const ahead = Math.max(0, engine.beatTime(j) - nowT());
-      const kmAhead = run.km + run.speed * ahead / 3600 * run.compress;
-      const up = terrainAt(Math.min(0.999, kmAhead / course.distanceKm)) === 'up';
-      if (up && (j - engine.countIn) % 4 === 0) {
+      const h = j + HOLD_COUNT;
+      if ((h - engine.countIn) % HOLD_EVERY === 0 && h - engine.countIn >= HOLD_EVERY && upAtBeat(h)) {
+        // 3·2·1(쉬는 박) → 0에서 홀드
+        for (let k = HOLD_COUNT; k >= 1; k--) run.chart.push({ type: 'rest', count: k });
         run.chart.push({ type: 'hold', len: HOLD_LEN });
-        run.covered = j + HOLD_LEN;
+        run.covered = h + HOLD_LEN;
       } else run.chart.push({ type: 'tap' });
     }
     return run.chart[i];
@@ -408,7 +414,7 @@
     const at = nowT();
     const first = engine.beatTime(engine.countIn);
     const cur = Math.floor((at - engine.startTime) / engine.interval);
-    note(cur + Math.ceil(HOLD_LEAD / engine.interval) + 2);   // 차트를 미리 채운다 (홀드 예고용)
+    note(cur + HOLD_COUNT + 4);   // 차트를 미리 채운다 (홀드 카운트다운용)
 
     drawApproach(at, cur);
 
@@ -425,7 +431,8 @@
 
     // 노트 타이밍에 러너를 둘러싼 원이 반짝인다
     if (cur > run.flashed) {
-      const hit = note(cur).type !== 'rest' && cur >= engine.countIn;
+      const n = note(cur);
+      const hit = cur >= engine.countIn && (n.type !== 'rest' || n.count);
       run.flashed = cur;
       if (hit) flash();
     }
@@ -489,21 +496,18 @@
     drawHoldCue(at);
   }
 
-  /* 홀드 예고: 다음 홀드 HOLD_LEAD초 전부터 3·2·1 카운트다운 */
+  /* 홀드 예고: 박에 맞춰 3·2·1, 홀드 박에서 HOLD! */
   function drawHoldCue(at) {
     const cue = $('#cue');
     let txt = '';
     if (!run.hold) {
       const cur = Math.floor((at - engine.startTime) / engine.interval);
-      const last = cur + Math.ceil(HOLD_LEAD / engine.interval) + 1;
-      for (let i = Math.max(engine.countIn, cur); i <= last; i++) {
-        const n = note(i);
-        if (n.type !== 'hold' || run.judged.has(i)) continue;
-        const left = engine.beatTime(i) - at;
-        if (left < -course.window) continue;
-        if (left > HOLD_LEAD) break;
-        const sec = Math.ceil(left);
-        txt = sec >= 1 ? `HOLD <b>${sec}</b>` : 'HOLD!';
+      for (let i = Math.max(engine.countIn, cur - 1); i <= cur + HOLD_COUNT + 1; i++) {
+        if (note(i).type !== 'hold' || run.judged.has(i)) continue;
+        if (engine.beatTime(i) - at < -course.window) continue;
+        const k = i - cur;          // 이번 박부터 홀드 박까지 남은 박
+        if (k > HOLD_COUNT) break;
+        txt = k >= 1 ? `HOLD <b>${k}</b>` : 'HOLD!';
         break;
       }
     }
