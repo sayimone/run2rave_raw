@@ -156,7 +156,13 @@ class BeatEngine {
       const bar = Math.floor((beat - this.countIn) / 4);
       const x = (p) => p && p[s] === 'x';
       if (x(T.kick)) this._kick(t, T.kickType);
-      if (x(T.rumble) && this._on('rumble', bar)) this._rumble(t);
+      if (x(T.rumble) && this._on('rumble', bar)) this._rumble(t, T.rumbleVol);
+      if (x(T.metal) && this._on('metal', bar)) this._metal(t);
+      if (T.riser && this._on('riser', bar) && s === 0 && bar % T.riser === T.riser - 1) this._riser(t, this.interval * 4);
+      if (T.hoover && this._on('hoover', bar) && x(T.hoover.pattern)) {
+        const ch = T.hoover.chords[bar % T.hoover.chords.length];
+        this._hoover(t, ch.map((m) => mtof(T.root + 12 + m)), step * T.hoover.len);
+      }
       if (x(T.hat)) this._hat(t, s % 4 === 0 ? 0.08 : 0.05, 0.035);
       if (x(T.ohat)) this._hat(t, 0.09, 0.14);
       if (x(T.ride) && this._on('ride', bar)) this._ride(t);
@@ -166,7 +172,7 @@ class BeatEngine {
 
       if (T.bass && this._on('bass', bar)) {
         const v = T.bass.notes[s];
-        if (v !== null && v !== undefined) this._bass(t, mtof(T.root + v), step * T.bass.len, T.bass.type, x(T.bass.accent));
+        if (v !== null && v !== undefined) this._bass(t, mtof(T.root + v), step * T.bass.len, T.bass.type, x(T.bass.accent), T.bass.drive);
       }
       if (T.stab && this._on('stab', bar) && x(T.stab.pattern)) {
         const ch = T.stab.chords[bar % T.stab.chords.length];
@@ -174,7 +180,7 @@ class BeatEngine {
       }
       if (T.arp && this._on('arp', bar)) {
         const v = T.arp.notes[s];
-        if (v !== null && v !== undefined) this._lead(t, mtof(T.root + 24 + v), step * T.arp.len, 0.05, true);
+        if (v !== null && v !== undefined) this._lead(t, mtof(T.root + 24 + v), step * T.arp.len, T.arp.vol || 0.05, true, T.arp.saw);
       }
       if (T.lead && this._on('lead', bar)) {
         const v = T.lead.notes[s];
@@ -199,6 +205,7 @@ class BeatEngine {
   }
 
   _kick(t, type = 'punch') {
+    if (type === 'industrial') return this._kickHard(t);
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     const f0 = type === 'hard' ? 190 : type === 'deep' ? 120 : 150;
     const dec = type === 'deep' ? 0.5 : type === 'hard' ? 0.28 : 0.34;
@@ -210,11 +217,28 @@ class BeatEngine {
     o.start(t); o.stop(t + dec + 0.02);
   }
 
-  _rumble(t) {
+  /* 창고 레이브 킥: 높은 데서 확 떨어지는 몸통 + 짧은 어택, 디스토션 */
+  _kickHard(t) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(240, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.09);
+    g.gain.setValueAtTime(1.15, t);
+    g.gain.setValueAtTime(1.0, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    o.connect(g).connect(this.drive);
+    o.start(t); o.stop(t + 0.45);
+    const s = c.createBufferSource(), hp = c.createBiquadFilter(), ng = c.createGain();
+    s.buffer = this.noise; hp.type = 'highpass'; hp.frequency.value = 2500;
+    ng.gain.setValueAtTime(0.35, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+    s.connect(hp).connect(ng).connect(this.master);
+    s.start(t); s.stop(t + 0.02);
+  }
+
+  _rumble(t, vol = 0.24) {
     const c = this.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
     o.type = 'sawtooth'; o.frequency.value = 44;
     f.type = 'lowpass'; f.frequency.value = 130;
-    this._env(g, t, 0.24, 0.02, 0.13);
+    this._env(g, t, vol, 0.02, 0.13);
     o.connect(f).connect(g); g.connect(this.master); g.connect(this.verbIn);
     o.start(t); o.stop(t + 0.18);
   }
@@ -271,7 +295,42 @@ class BeatEngine {
     o.start(t); o.stop(t + 0.26);
   }
 
-  _bass(t, freq, len, type, accent) {
+  /* 금속성 퍼커션 */
+  _metal(t) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 3;
+    g.gain.setValueAtTime(0.16, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    [540, 812, 1290].forEach((fr) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = fr; o.connect(f); o.start(t); o.stop(t + 0.08); });
+    f.connect(g); g.connect(this.master); g.connect(this.delayIn);
+  }
+
+  /* 노이즈가 한 마디 동안 차오르는 빌드업 */
+  _riser(t, len) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true;
+    f.type = 'bandpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(9000, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + len * 0.95);
+    g.gain.linearRampToValueAtTime(0.0001, t + len);
+    s.connect(f).connect(g); g.connect(this.master); g.connect(this.verbIn);
+    s.start(t); s.stop(t + len + 0.02);
+  }
+
+  /* 후버: 두껍게 디튠된 톱니파가 아래로 꺾이는 레이브 신스 */
+  _hoover(t, freqs, len) {
+    const c = this.ctx, g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.setValueAtTime(3600, t); f.frequency.exponentialRampToValueAtTime(900, t + len + 0.1);
+    this._env(g, t, 0.05, 0.01, len + 0.1);
+    freqs.forEach((fr) => [-28, -9, 9, 28].forEach((dt) => {
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.detune.value = dt;
+      o.frequency.setValueAtTime(fr * 1.12, t); o.frequency.exponentialRampToValueAtTime(fr, t + 0.07);
+      o.connect(f); o.start(t); o.stop(t + len + 0.15);
+    }));
+    f.connect(g); g.connect(this.master); g.connect(this.delayIn); g.connect(this.verbIn);
+  }
+
+  _bass(t, freq, len, type, accent, drive) {
     const c = this.ctx, g = c.createGain(), f = c.createBiquadFilter();
     f.type = 'lowpass';
     const oscs = [];
@@ -293,7 +352,7 @@ class BeatEngine {
       this._env(g, t, 0.24, 0.004, len);
     }
     oscs.forEach((o) => { o.connect(f); o.start(t); o.stop(t + len + 0.05); });
-    f.connect(g).connect(this.master);
+    f.connect(g).connect(drive ? this.drive : this.master);
   }
 
   _stab(t, freqs, len) {
@@ -307,9 +366,9 @@ class BeatEngine {
     f.connect(g); g.connect(this.master); g.connect(this.delayIn); g.connect(this.verbIn);
   }
 
-  _lead(t, freq, len, vol, echo) {
+  _lead(t, freq, len, vol, echo, saw) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-    o.type = 'square'; o.frequency.value = freq;
+    o.type = saw ? 'sawtooth' : 'square'; o.frequency.value = freq;
     f.type = 'lowpass'; f.frequency.value = 2400;
     this._env(g, t, vol, 0.004, len);
     o.connect(f).connect(g); g.connect(this.master);

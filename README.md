@@ -18,20 +18,20 @@
 
 ## 코스와 가상 베뉴
 
-쉬움 3 · 중간 4 · 어려움 3, 모두 10코스. 코스 선택 화면에서 EASY / NORMAL / HARD 탭을 누른 뒤 코스를 고른다. 코스마다 기본 곡이 모두 다르다(쉬울수록 느린 BPM).
+쉬움 3 · 중간 4 · 어려움 3, 모두 10코스. 코스 선택 화면에서 EASY / NORMAL / HARD 탭을 누른 뒤 코스를 고른다. 코스마다 기본 곡이 모두 다르다. 쉬움은 그루브 있는 딥·미니멀, 보통은 피크 타임 테크노, 어려움은 디스토션 킥·럼블·애시드·후버가 들어간 하드 테크노로, 난이도가 오를수록 빠르고 거칠어진다.
 
 | 코스 | 구간 | 거리·누적 오르막 | 기본 곡 | 도착 베뉴(가상) |
 | --- | --- | --- | --- | --- |
 | 01 EASY 경춘선숲길 | 과기대 방면 숲길 → 화랑대철도공원 | 1.8km · +26m | Lime Light 122 | R2R LOOP |
-| 02 EASY 청계천 | 청계광장 → 마전교 | 2.2km · +19m | Warm Up 118 | R2R STREAM |
+| 02 EASY 청계천 | 청계광장 → 마전교 | 2.2km · +19m | Warm Up 120 | R2R STREAM |
 | 03 EASY 석촌호수 | 서호(롯데월드 앞) → 동호 돌아 서호 (한 바퀴) | 2.4km · +18m | Riverside 124 | R2R ORBIT |
-| 04 NORMAL 반포한강공원 | 동작대교 남단 → 반포대교 달빛광장 | 2.0km · +31m | Pulse 128 | R2R RIPPLE |
-| 05 NORMAL 여의도한강공원 | 국회 뒤 한강변 → 63빌딩 앞 | 2.7km · +34m | Night Bus 126 | R2R TIDE |
-| 06 NORMAL 양재천 | 영동1교 → 대치동 양재천변 | 3.0km · +47m | Acid Run 130 | R2R FLOW |
-| 07 NORMAL 올림픽공원 | 평화의광장 → 몽촌토성 → 88호수 → 만남의광장 | 2.5km · +29m | Uphill 132 | R2R ARENA |
-| 08 HARD 남산 북측순환로 | 국립극장 앞 → 북측순환로 입구 쉼터 | 3.4km · +82m | Namsan 135 | R2R WAVE |
-| 09 HARD 인왕산 자락길 | 사직단 → 수성동계곡 → 초소책방 → 윤동주문학관 | 3.1km · +125m | Afterburn 138 | R2R ECHO |
-| 10 HARD 하늘공원·노을공원 | 하늘계단 → 하늘공원 → 노을공원 | 2.7km · +148m | Rave Floor 142 | R2R PEAK |
+| 04 NORMAL 반포한강공원 | 동작대교 남단 → 반포대교 달빛광장 | 2.0km · +31m | Pulse 130 | R2R RIPPLE |
+| 05 NORMAL 여의도한강공원 | 국회 뒤 한강변 → 63빌딩 앞 | 2.7km · +34m | Night Bus 128 | R2R TIDE |
+| 06 NORMAL 양재천 | 영동1교 → 대치동 양재천변 | 3.0km · +47m | Acid Run 132 | R2R FLOW |
+| 07 NORMAL 올림픽공원 | 평화의광장 → 몽촌토성 → 88호수 → 만남의광장 | 2.5km · +29m | Uphill 134 | R2R ARENA |
+| 08 HARD 남산 북측순환로 | 국립극장 앞 → 북측순환로 입구 쉼터 | 3.4km · +82m | Namsan 138 | R2R WAVE |
+| 09 HARD 인왕산 자락길 | 사직단 → 수성동계곡 → 초소책방 → 윤동주문학관 | 3.1km · +125m | Afterburn 142 | R2R ECHO |
+| 10 HARD 하늘공원·노을공원 | 하늘계단 → 하늘공원 → 노을공원 | 2.7km · +148m | Rave Floor 145 | R2R PEAK |
 
 - 판정 폭·기준 속도·색은 난이도별로 같다(EASY 0.15초·8km/h, NORMAL 0.12초·10km/h, HARD 0.09초·12km/h).
 - 결과 화면 그림과 입장권 도장 모양은 난이도별(loop / ripple / wave), 도장 글자는 베뉴 이름.
@@ -51,7 +51,7 @@
 index.html        화면(홈 · RUN · TO · RAVE · 소개)
 css/style.css     A안 컬러·타입·레이아웃
 js/courses.js     코스 데이터 10개 (코스 추가는 여기만, 기본 곡은 js/tracks.js의 DEFAULT_TRACK)
-js/tracks.js      오리지널 테크노 10곡 패턴 (118~142 BPM)
+js/tracks.js      오리지널 테크노 10곡 패턴 (120~145 BPM)
 js/beat.js        음악 엔진: 드럼·베이스·애시드·스탭·아르페지오·패드를 실시간 합성, 일시정지는 오디오 시계 정지
 js/seoul.js       서울 외곽선·구 경계·한강 (통계청 2013 행정구역, southkorea/seoul-maps)
 assets/audio/     홈 화면 배경 음악 (달리는 화면에서는 꺼짐)
