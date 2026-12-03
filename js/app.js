@@ -25,9 +25,9 @@
   }
   hydrateFigs();
   // 사진 출처 (소개 화면 크레딧)
-  $('#photo-credits').innerHTML = COURSES.map((c) => { const p = PHOTOS[c.id]; return `<li><a href="${p.page}" target="_blank" rel="noopener">${c.name}</a> 사진: ${p.credit}, ${p.license}, Wikimedia Commons</li>`; }).join('');
+  $('#photo-credits').innerHTML = COURSES.filter((c) => PHOTOS[c.id]).map((c) => { const p = PHOTOS[c.id]; return `<li><a href="${p.page}" target="_blank" rel="noopener">${c.name}</a> 사진: ${p.credit}, ${p.license}, Wikimedia Commons</li>`; }).join('');
   // 코스 사진 미리 불러오기
-  setTimeout(() => Object.values(PHOTOS).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
+  setTimeout(() => Object.values(PHOTOS).filter(Boolean).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
 
   /* 데스크톱에서는 폰 프레임이 화면에 들어오도록 축소 */
   function fitDevice() {
@@ -223,14 +223,16 @@
   $('#sheet-done').addEventListener('click', closeSheet);
   $('#music-sheet').addEventListener('click', (e) => { if (e.target.id === 'music-sheet') closeSheet(); });
 
+  // PC 배경 사진: 「바꿔요」를 누르면 같은 장소의 다른 사진으로
+  $('#photo-swap').addEventListener('click', () => PhotoSwap.next());
+
   const TIERS = ['easy', 'normal', 'hard'];
   function selectCourse(id) {
     course = COURSES.find((c) => c.id === id);
     $$('.pin').forEach((p) => p.classList.toggle('on', p.dataset.id === id));
     document.documentElement.style.setProperty('--accent', course.color);
     // 코스를 고르면 PC 화면에서 폰 바깥 배경이 그 장소의 풍경으로 바뀐다
-    $('#desk-photo').style.backgroundImage = `url('${PHOTOS[course.id].src}')`;
-    $('#desk').classList.add('has-photo');
+    PhotoSwap.show(course.id);
     // PC 배경의 스티커 포즈는 난이도마다 하나 (쉬움 달리기 · 중간 점프 · 어려움 리프)
     const stk = $('#desk-sticker'), pose = { easy: 'fig-run', normal: 'fig-jump', hard: 'fig-dance' }[course.tier];
     if (stk.dataset.fig !== pose) { stk.dataset.fig = pose; stk.innerHTML = ''; hydrateFigs($('#desk')); }

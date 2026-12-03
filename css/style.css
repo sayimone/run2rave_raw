@@ -34,7 +34,19 @@ img { display: block; max-width: 100%; }
   .desk-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.6), rgba(10,10,10,.25) 50%, rgba(10,10,10,.6)); }
   /* 사진은 코스를 다루는 화면(RUN·TO·RAVE)에서만 */
   :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.has-photo { background: var(--black); }
-  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.has-photo .desk-photo { opacity: 1; }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.has-photo .desk-photo.on { opacity: 1; }
+  /* 오른쪽 위: 사진이 마음에 안 들면? 바꿔요 */
+  .desk-swap { position: absolute; right: 3.5vw; top: 4.5vh; z-index: 2; text-align: right; color: var(--white); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .desk-swap[hidden] { display: none; }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.has-photo .desk-swap { opacity: 1; pointer-events: auto; }
+  .desk-swap p { font-family: var(--sans); font-weight: 800; font-size: clamp(16px, 1.6vw, 24px); letter-spacing: -.02em; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+  #photo-swap { font: inherit; color: var(--black); background: var(--lime); padding: .08em .38em .12em; margin-left: .15em; border-radius: .25em; text-shadow: none; transition: transform .15s; }
+  #photo-swap:hover { transform: rotate(-3deg) scale(1.06); }
+  #photo-swap:active { transform: scale(.96); }
+  #photo-swap.busy { animation: swap-wait .7s ease-in-out infinite alternate; }
+  @keyframes swap-wait { to { opacity: .45; } }
+  .desk-credit { display: inline-block; margin-top: 6px; max-width: 26vw; font-family: var(--sans); font-size: 11px; color: var(--white); opacity: .6; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .desk-credit:hover { opacity: 1; text-decoration: underline; }
   /* 브랜드 포즈 한 장 (컷 라인 없이). 게임에서 러너가 방향을 바꾸면 같이 뒤집힌다 */
   .desk-sticker { position: absolute; left: 5vw; top: 50%; height: 50vh; max-width: 30vw; width: auto; color: var(--black); --star: var(--lime); overflow: visible;
     transform: translateY(-50%) rotate(6deg) scaleX(var(--face, 1)); opacity: 0; transition: opacity .5s, transform .35s ease; }
