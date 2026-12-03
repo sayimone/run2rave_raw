@@ -302,7 +302,7 @@
       base: baseKmh(c, music().bpm),
       compress: (c.distanceKm / (baseKmh(c, music().bpm) * c.duration / 3600)) * FAST,
       last: performance.now(), done: false,
-      chart: [], covered: -1, hold: null, paused: false
+      chart: [], covered: -1, hold: null, paused: false, flashed: -1
     };
     engine.start(music().bpm, music().track, { countIn: 4 });
     requestAnimationFrame(loop);
@@ -321,12 +321,16 @@
 
   /* ---------- 노트 차트: 기본은 탭, 오르막에서는 '홀드'(누르고 버티기) ---------- */
   const HOLD_LEN = 2;   // 박
+  const HOLD_LEAD = 3;  // 초: 홀드 카운트다운을 이만큼 먼저 보여 준다
   function note(i) {
     if (i < engine.countIn) return { type: 'rest' };
     while (run.chart.length <= i) {
       const j = run.chart.length;
       if (j < engine.countIn || j <= run.covered) { run.chart.push({ type: 'rest' }); continue; }
-      const up = terrainAt(run.km / course.distanceKm) === 'up';
+      // 미리 만드는 노트는 그 박에 도착할 위치의 지형으로 정한다
+      const ahead = Math.max(0, engine.beatTime(j) - nowT());
+      const kmAhead = run.km + run.speed * ahead / 3600 * run.compress;
+      const up = terrainAt(Math.min(0.999, kmAhead / course.distanceKm)) === 'up';
       if (up && (j - engine.countIn) % 4 === 0) {
         run.chart.push({ type: 'hold', len: HOLD_LEN });
         run.covered = j + HOLD_LEN;
@@ -382,6 +386,10 @@
     clearTimeout(showJudge.t);
     showJudge.t = setTimeout(() => (j.className = 'judge'), 380);
   }
+  function flash() {
+    const f = $('#flash');
+    f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  }
   function pulse() {
     stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit');
   }
@@ -400,7 +408,7 @@
     const at = nowT();
     const first = engine.beatTime(engine.countIn);
     const cur = Math.floor((at - engine.startTime) / engine.interval);
-    note(cur + 2);   // 차트를 미리 채운다
+    note(cur + Math.ceil(HOLD_LEAD / engine.interval) + 2);   // 차트를 미리 채운다 (홀드 예고용)
 
     drawApproach(at, cur);
 
@@ -413,6 +421,13 @@
     if ($('#count').textContent) {
       $('#count').textContent = 'GO';
       setTimeout(() => ($('#count').textContent = ''), 400);
+    }
+
+    // 노트 타이밍에 러너를 둘러싼 원이 반짝인다
+    if (cur > run.flashed) {
+      const hit = note(cur).type !== 'rest' && cur >= engine.countIn;
+      run.flashed = cur;
+      if (hit) flash();
     }
 
     // 놓친 노트
@@ -471,7 +486,31 @@
     el.classList.toggle('hold', isHold);
     el.style.transform = `translate(-50%,-50%) scale(${1 + p * 1.6})`;
     el.style.opacity = String(1 - p * 0.7);
-    $('#cue').textContent = isHold && p < 1 && !run.hold ? 'HOLD' : '';
+    drawHoldCue(at);
+  }
+
+  /* 홀드 예고: 다음 홀드 HOLD_LEAD초 전부터 3·2·1 카운트다운 */
+  function drawHoldCue(at) {
+    const cue = $('#cue');
+    let txt = '';
+    if (!run.hold) {
+      const cur = Math.floor((at - engine.startTime) / engine.interval);
+      const last = cur + Math.ceil(HOLD_LEAD / engine.interval) + 1;
+      for (let i = Math.max(engine.countIn, cur); i <= last; i++) {
+        const n = note(i);
+        if (n.type !== 'hold' || run.judged.has(i)) continue;
+        const left = engine.beatTime(i) - at;
+        if (left < -course.window) continue;
+        if (left > HOLD_LEAD) break;
+        const sec = Math.ceil(left);
+        txt = sec >= 1 ? `HOLD <b>${sec}</b>` : 'HOLD!';
+        break;
+      }
+    }
+    if (cue.innerHTML !== txt) {
+      cue.innerHTML = txt;
+      cue.classList.remove('tick'); void cue.offsetWidth; if (txt) cue.classList.add('tick');
+    }
   }
 
   function updateHud(kmh, km, ter) {

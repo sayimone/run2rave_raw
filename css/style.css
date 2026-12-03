@@ -203,7 +203,14 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .hold-ring { position: absolute; left: 0; top: 0; width: 140px; height: 140px; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; }
 .hold-ring circle { fill: none; stroke: var(--accent); stroke-width: 10; stroke-dasharray: 402.1; stroke-dashoffset: 402.1; opacity: 0; }
 .hold-ring circle.on { opacity: 1; }
-.cue { position: absolute; left: 0; top: -100px; transform: translateX(-50%); font-family: var(--cond); font-weight: 800; font-size: 20px; color: var(--accent); }
+.cue { position: absolute; left: 0; top: -112px; transform: translateX(-50%); font-family: var(--cond); font-weight: 800; font-size: 20px; color: var(--accent); white-space: nowrap; }
+.cue b { display: inline-block; min-width: 1ch; margin-left: 4px; font-size: 28px; }
+.cue.tick { animation: tick .3s ease-out; }
+@keyframes tick { from { transform: translateX(-50%) scale(1.3); } to { transform: translateX(-50%) scale(1); } }
+.ring.flash { border: 4px solid var(--accent); opacity: 0; pointer-events: none; }
+.ring.flash.on { animation: flash .22s ease-out; }
+@keyframes flash { from { opacity: 1; background: color-mix(in srgb, var(--accent) 28%, transparent); transform: translate(-50%, -50%) scale(1.06); } to { opacity: 0; background: transparent; transform: translate(-50%, -50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ring.flash.on, .cue.tick { animation-duration: .01s; } }
 .stage.hit .ring.target { animation: hit .25s ease-out; }
 @keyframes hit { from { box-shadow: 0 0 0 0 var(--accent); border-color: var(--accent); } to { box-shadow: 0 0 0 40px transparent; } }
 .judge { position: absolute; left: 0; top: 76px; transform: translateX(-50%); font-family: var(--cond); font-weight: 800; font-size: 20px; opacity: 0; transition: opacity .15s; white-space: nowrap; }
@@ -227,7 +234,8 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .ready-title { font-family: var(--cond); font-size: 28px; font-weight: 800; }
 #ready .ready-title { font-family: var(--sans); font-size: 26px; font-weight: 900; word-break: keep-all; }
 .ready-track { font-family: var(--cond); font-weight: 700; font-size: 12px; color: var(--accent); }
-.howto { display: flex; gap: 10px; margin: 6px 0 10px; }
+.howto { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.howto i { font-family: var(--cond); font-style: normal; font-size: 13px; font-weight: 600; color: var(--white); }
 .howto span { flex: 1; border: 2px solid var(--white); border-radius: 999px; padding: 8px 18px; }
 .howto b { display: block; font-family: var(--cond); font-size: 14px; font-weight: 800; color: var(--white); }
 .count { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); font-family: var(--cond); font-weight: 800; font-size: 80px; color: var(--accent); pointer-events: none; z-index: 6; }
