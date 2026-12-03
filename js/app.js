@@ -210,6 +210,12 @@
     course = COURSES.find((c) => c.id === id);
     $$('.pin').forEach((p) => p.classList.toggle('on', p.dataset.id === id));
     document.documentElement.style.setProperty('--accent', course.color);
+    // 코스를 고르면 PC 화면에서 폰 바깥 배경이 그 장소의 풍경으로 바뀐다
+    $('#desk-photo').style.backgroundImage = `url('${PHOTOS[course.id].src}')`;
+    $('#desk').classList.add('has-photo');
+    // PC 배경의 스티커 포즈는 난이도마다 하나 (쉬움 달리기 · 중간 점프 · 어려움 리프)
+    const stk = $('#desk-sticker'), pose = { easy: 'fig-run', normal: 'fig-jump', hard: 'fig-dance' }[course.tier];
+    if (stk.dataset.fig !== pose) { stk.dataset.fig = pose; stk.innerHTML = ''; hydrateFigs($('#desk')); }
     renderPanel();
     $('.steps [data-go="to"]').disabled = false;
   }
@@ -218,7 +224,7 @@
     $('#course-panel').innerHTML = `
       <div class="tabs" role="tablist">${TIERS.map((t) => `<button role="tab" data-tier="${t}" aria-selected="${t === course.tier}">${t.toUpperCase()}</button>`).join('')}</div>
       <div class="chips">${COURSES.filter((c) => c.tier === course.tier).map((c) => `<button data-pick="${c.id}" aria-pressed="${c.id === course.id}"><b>${c.level.split(' ')[0]}</b>${c.name}</button>`).join('')}</div>
-      <div class="panel-photo" style="background-image:url('${PHOTOS[course.id].src}')"><span>${course.level.split(' ')[0]}</span><h3>${course.name}</h3></div>
+      <div class="panel-head"><span>${course.level.split(' ')[0]}</span><h3>${course.name}</h3></div>
       <svg class="panel-elev" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="${elevArea(course, 300, 70)}"/></svg>
       <p class="panel-nums"><span><b>${course.distanceKm.toFixed(1)}</b>KM</span><span><b>+${course.elevation.gain}</b>M</span><span><b>${pace(baseKmh(course, m.bpm))}</b>/KM</span></p>
       <button class="music-row" id="music-open" aria-label="음악 고르기"><span class="eq"><i></i><i></i><i></i></span><b>${m.track.name}</b><span>${m.bpm} BPM ›</span></button>
@@ -246,6 +252,7 @@
     map.done.setAttribute('stroke-dashoffset', map.r.total * (1 - f));
     map.dot.setAttribute('cx', p.x); map.dot.setAttribute('cy', p.y);
     map.face = p.dx > 0 ? -1 : 1;     // 피규어 원본이 왼쪽을 보므로 오른쪽으로 갈 땐 뒤집는다
+    document.documentElement.style.setProperty('--face', map.face);   // PC 배경 스티커도 같은 방향으로
   }
   window.addEventListener('resize', () => { if (document.body.dataset.screen === 'to' && map) setupMap(); });
 
@@ -254,7 +261,6 @@
     const c = course;
     $('#to').dataset.course = c.id;
     $('#ready-name').textContent = `${c.level} · ${c.name}`;
-    $('#ready-photo').style.backgroundImage = `url('${PHOTOS[c.id].src}')`;
     $('#ready-track').textContent = `♪ ${music().track.name} · ${music().bpm} BPM`;
     $('#paused').hidden = true;
     setupMap();
@@ -534,7 +540,7 @@
       a.href = $('#ticket').toDataURL('image/png');
       a.click();
     } catch (e) {
-      alert('이 환경에서는 이미지 저장이 막혀 있어요. 로컬 서버나 GitHub Pages 주소에서 열어 주세요.');
+      alert('여기서는 이미지를 저장할 수 없어요. GitHub Pages 주소에서 열어 주세요.');
     }
   });
   $('#again-btn').addEventListener('click', () => go('to'));

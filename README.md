@@ -35,7 +35,7 @@
 
 - 판정 폭·기준 속도·색은 난이도별로 같다(EASY 0.15초·8km/h, NORMAL 0.12초·10km/h, HARD 0.09초·12km/h).
 - 결과 화면 그림과 입장권 도장 모양은 난이도별(loop / ripple / wave), 도장 글자는 베뉴 이름.
-- 코스를 고르면 코스 카드와 출발 화면에 그 장소의 풍경 사진이 깔린다(`js/photos.js`, Wikimedia Commons 사진을 바로 불러옴, 출처는 소개 화면 맨 아래 CREDITS).
+- 코스를 고르면 PC 화면에서 폰 목업 바깥 배경으로 그 장소의 풍경 사진이 깔린다(`js/photos.js`, Wikimedia Commons 사진을 바로 불러옴, 출처는 소개 화면 맨 아래 CREDITS).
 - 양재천·청계천처럼 평평한 길도 SRTM 잡음 때문에 오르막이 조금 잡힌다(아래 '속도 계산' 참고).
 
 ## 속도 계산
@@ -100,6 +100,7 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 
 - [x] 피규어·심볼 '2'를 원본 SVG로 교체
 - [x] 시그니처·워드마크·약칭형·심볼을 Figma 브랜드 매뉴얼의 원본 벡터로 교체 (`assets/svg/brand/`, 스프라이트 `r2r-sig` · `r2r-stack` · `r2r-short` · `r2r-symbol`, 입장권은 `js/brand.js` 패스)
+- [x] 첫 화면과 PC 배경은 비우고, 브랜드 포즈 한 장만 스티커처럼(굵은 컷 라인) 둠: 첫 화면은 달리기 포즈, PC 배경은 코스 사진 위에 난이도별 포즈
 - [x] 서체·색을 브랜드 매뉴얼 기준으로: Unbounded + Noto Sans KR, #EBFF50 · #0A0A0A · #EEEEEE · #3E5FD8 · #F04BA6 · #8EE000
 - [x] 코스 경로를 OpenStreetMap 실제 길 데이터로 교체 (`data/osm-export.geojson` → `tools/build_routes.py`)
 - [x] 코스 10개로 확장 (추가 7코스: OSM API에서 받은 길로 경로 계산 → `data/new-routes-raw.json` → `tools/build_new_routes.py` → `tools/build_elevation.py`)
