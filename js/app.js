@@ -137,7 +137,7 @@
     $('#seoul-river-i').setAttribute('d', river);
     const pins = $('#pins');
     COURSES.forEach((c) => {
-      const g = svg('g', { class: 'pin', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.level} ${c.name}`, style: `--pin:${c.color}` }, pins);
+      const g = svg('g', { class: 'pin', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.level} ${c.name}`, style: `--pin:${c.tier === 'easy' ? 'var(--black)' : c.color}` }, pins);   // 쉬움 코스의 형광 옐로는 지도 배경과 같아서 지도에서만 검정
       const pts = c.route.map(([la, lo]) => seoulXY(la, lo));
       const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
       const k = 1.4;   // 실제 크기로는 너무 작아 보여서 제자리에서 조금만 확대 (가까운 코스끼리 겹치지 않을 만큼)
