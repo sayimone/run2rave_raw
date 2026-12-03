@@ -18,11 +18,24 @@
 
 ## 코스와 가상 베뉴
 
-| 코스(편도) | 거리·누적 오르막 | 비트 | 도착 베뉴(가상) |
-| --- | --- | --- | --- |
-| 01 EASY 경춘선숲길: 과기대 방면 숲길 → 화랑대철도공원 | 1.8km · 오르막 +26m | 120 하우스 | R2R LOOP |
-| 02 NORMAL 반포한강공원: 동작대교 남단 → 반포대교 달빛광장 | 2.0km · +31m | 126 UK 개러지 | R2R RIPPLE |
-| 03 HARD 남산 북측순환로: 국립극장 앞 → 북측순환로 입구 쉼터 | 3.4km · +82m | 134 테크노 | R2R WAVE |
+쉬움 3 · 중간 4 · 어려움 3, 모두 10코스. 코스 선택 화면에서 EASY / NORMAL / HARD 탭을 누른 뒤 코스를 고른다. 코스마다 기본 곡이 모두 다르다(쉬울수록 느린 BPM).
+
+| 코스 | 구간 | 거리·누적 오르막 | 기본 곡 | 도착 베뉴(가상) |
+| --- | --- | --- | --- | --- |
+| 01 EASY 경춘선숲길 | 과기대 방면 숲길 → 화랑대철도공원 | 1.8km · +26m | Lime Light 122 | R2R LOOP |
+| 02 EASY 청계천 | 청계광장 → 마전교 | 2.2km · +19m | Warm Up 118 | R2R STREAM |
+| 03 EASY 석촌호수 | 서호(롯데월드 앞) → 동호 돌아 서호 (한 바퀴) | 2.4km · +18m | Riverside 124 | R2R ORBIT |
+| 04 NORMAL 반포한강공원 | 동작대교 남단 → 반포대교 달빛광장 | 2.0km · +31m | Pulse 128 | R2R RIPPLE |
+| 05 NORMAL 여의도한강공원 | 국회 뒤 한강변 → 63빌딩 앞 | 2.7km · +34m | Night Bus 126 | R2R TIDE |
+| 06 NORMAL 양재천 | 영동1교 → 대치동 양재천변 | 3.0km · +47m | Acid Run 130 | R2R FLOW |
+| 07 NORMAL 올림픽공원 | 평화의광장 → 몽촌토성 → 88호수 → 만남의광장 | 2.5km · +29m | Uphill 132 | R2R ARENA |
+| 08 HARD 남산 북측순환로 | 국립극장 앞 → 북측순환로 입구 쉼터 | 3.4km · +82m | Namsan 135 | R2R WAVE |
+| 09 HARD 인왕산 자락길 | 사직단 → 수성동계곡 → 초소책방 → 윤동주문학관 | 3.1km · +125m | Afterburn 138 | R2R ECHO |
+| 10 HARD 북악스카이웨이 | 창의문(자하문고개) → 북악 팔각정 | 2.8km · +172m | Rave Floor 142 | R2R PEAK |
+
+- 판정 폭·기준 속도·색은 난이도별로 같다(EASY 0.15초·8km/h, NORMAL 0.12초·10km/h, HARD 0.09초·12km/h).
+- 결과 화면 그림과 입장권 도장 모양은 난이도별(loop / ripple / wave), 도장 글자는 베뉴 이름.
+- 양재천·청계천처럼 평평한 길도 SRTM 잡음 때문에 오르막이 조금 잡힌다(아래 '속도 계산' 참고).
 
 ## 속도 계산
 
@@ -36,7 +49,7 @@
 ```
 index.html        화면(홈 · RUN · TO · RAVE · 소개)
 css/style.css     A안 컬러·타입·레이아웃
-js/courses.js     코스 데이터 (코스 추가는 여기만)
+js/courses.js     코스 데이터 10개 (코스 추가는 여기만, 기본 곡은 js/tracks.js의 DEFAULT_TRACK)
 js/tracks.js      오리지널 테크노 10곡 패턴 (118~142 BPM)
 js/beat.js        음악 엔진: 드럼·베이스·애시드·스탭·아르페지오·패드를 실시간 합성, 일시정지는 오디오 시계 정지
 js/seoul.js       서울 외곽선·구 경계·한강 (통계청 2013 행정구역, southkorea/seoul-maps)
@@ -86,6 +99,7 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 - [x] 피규어·심볼 '2'를 원본 SVG로 교체
 - [ ] 시그니처·워드마크 원본 SVG 받아서 교체 (지금은 프로포절 PDF에서 따낸 임시 PNG)
 - [x] 코스 경로를 OpenStreetMap 실제 길 데이터로 교체 (`data/osm-export.geojson` → `tools/build_routes.py`)
+- [x] 코스 10개로 확장 (추가 7코스: OSM API에서 받은 길로 경로 계산 → `data/new-routes-raw.json` → `tools/build_new_routes.py` → `tools/build_elevation.py`)
 - [ ] 코스별 배경 일러스트 (철길·동네 / 강변·다리 / 숲·언덕)
 - [ ] 전시 태블릿에서 박자 판정 테스트
 

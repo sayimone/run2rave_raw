@@ -49,11 +49,12 @@ function drawTicket(canvas, d) {
   if (wm.complete && wm.naturalWidth) c.drawImage(wm, 350, 400, 220, 220 * wm.naturalHeight / wm.naturalWidth);
 
   // 베뉴 도장
-  drawStamp(c, d.course.venue.id, 1040, 230, accent);
+  drawStamp(c, d.course.venue, 1040, 230, accent);
 
 }
 
-function drawStamp(c, id, x, y, color) {
+function drawStamp(c, venue, x, y, color) {
+  const id = venue.style, label = venue.id;
   c.save(); c.translate(x, y);
   c.strokeStyle = color; c.lineWidth = 6;
   if (id === 'loop') {
@@ -72,7 +73,7 @@ function drawStamp(c, id, x, y, color) {
   }
   c.globalAlpha = 1;
   c.fillStyle = color; c.font = '700 34px Oswald, sans-serif'; c.textAlign = 'center';
-  c.fillText(id.toUpperCase(), 0, 120);
+  c.fillText(label.toUpperCase(), 0, 120);
   c.restore();
 }
 

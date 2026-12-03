@@ -99,6 +99,7 @@
   }
 
   /* ---------- 1. 코스 선택: 서울 외곽선 지도 위 실제 경로 ---------- */
+  const PIN_LABEL = { bugak: [70, -20], inwang: [-80, 10], cheonggye: [90, 14], hard: [20, 75], olympic: [85, 14], seokchon: [-10, 80] };
   function buildMap() {
     const m = $('#map');
     m.setAttribute('viewBox', SEOUL.viewBox);
@@ -111,15 +112,16 @@
       const g = svg('g', { class: 'pin', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.level} ${c.name}` }, pins);
       const pts = c.route.map(([la, lo]) => seoulXY(la, lo));
       const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-      const k = 2.6;   // 실제 크기로는 너무 작아 보여서 제자리에서 확대
+      const k = 2.0;   // 실제 크기로는 너무 작아 보여서 제자리에서 확대
       const P = (p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
       svg('circle', { cx, cy, r: 70, class: 'pin-hit' }, g);
       svg('path', { d: 'M' + pts.map(P).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'), class: 'pin-route' }, g);
       const e = P(pts[pts.length - 1]);
       svg('circle', { cx: e.x, cy: e.y, r: 14, class: 'pin-core' }, g);
       const below = c.route[0][0] < 37.53;   // 한강 남쪽 코스는 라벨을 아래로
-      const t = svg('text', { x: cx, y: below ? cy + 78 : cy - 50, class: 'pin-label', 'text-anchor': 'middle' }, g);
-      t.textContent = c.level.split(' ')[1];
+      const [dx, dy] = PIN_LABEL[c.id] || [0, below ? 78 : -50];   // 도심 코스는 라벨이 겹치지 않게 옆으로
+      const t = svg('text', { x: cx + dx, y: cy + dy, class: 'pin-label', 'text-anchor': 'middle' }, g);
+      t.textContent = c.level.split(' ')[0];   // 코스 번호 01~10
       g.addEventListener('click', () => selectCourse(c.id));
       g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectCourse(c.id); } });
     });
@@ -175,6 +177,7 @@
   $('#sheet-done').addEventListener('click', closeSheet);
   $('#music-sheet').addEventListener('click', (e) => { if (e.target.id === 'music-sheet') closeSheet(); });
 
+  const TIERS = ['easy', 'normal', 'hard'];
   function selectCourse(id) {
     course = COURSES.find((c) => c.id === id);
     $$('.pin').forEach((p) => p.classList.toggle('on', p.dataset.id === id));
@@ -185,7 +188,8 @@
   function renderPanel() {
     const m = music();
     $('#course-panel').innerHTML = `
-      <div class="tabs" role="tablist">${COURSES.map((c) => `<button role="tab" data-pick="${c.id}" aria-selected="${c.id === course.id}">${c.level}</button>`).join('')}</div>
+      <div class="tabs" role="tablist">${TIERS.map((t) => `<button role="tab" data-tier="${t}" aria-selected="${t === course.tier}">${t.toUpperCase()}</button>`).join('')}</div>
+      <div class="chips">${COURSES.filter((c) => c.tier === course.tier).map((c) => `<button data-pick="${c.id}" aria-pressed="${c.id === course.id}"><b>${c.level.split(' ')[0]}</b>${c.name}</button>`).join('')}</div>
       <h3>${course.name}</h3>
       <p class="panel-route">${course.from} → ${course.venue.name}</p>
       <svg class="panel-elev" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="${elevArea(course, 300, 70)}"/></svg>
@@ -193,6 +197,7 @@
       <button class="music-row" id="music-open" aria-label="음악 고르기"><span class="eq"><i></i><i></i><i></i></span><b>${m.track.name}</b><span>${m.bpm} BPM ›</span></button>
       <button class="btn big" data-go="to">출발 →</button>`;
     $$('[data-pick]').forEach((b) => b.addEventListener('click', () => selectCourse(b.dataset.pick)));
+    $$('[data-tier]').forEach((b) => b.addEventListener('click', () => selectCourse(COURSES.find((c) => c.tier === b.dataset.tier).id)));
     $('#music-open').addEventListener('click', openSheet);
   }
 
@@ -455,11 +460,11 @@
   /* ---------- 3. 결과와 입장권 ---------- */
   function showResult() {
     const v = result.course.venue;
-    $('#rave').dataset.venue = v.id;
+    $('#rave').dataset.venue = v.style;
     $('#rave-kicker').textContent = v.name;
     $('#res-kmh').textContent = result.avgKmh.toFixed(1);
     $('#res-acc').textContent = `${result.acc}%`;
-    $('#venue-art').innerHTML = venueArt(v.id);
+    $('#venue-art').innerHTML = venueArt(v.style);
     hydrateFigs($('#venue-art'));
     makeTicket();
   }

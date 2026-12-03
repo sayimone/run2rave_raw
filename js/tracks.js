@@ -87,5 +87,16 @@ const TRACKS = [
   }
 ];
 
-/* 코스별 기본 곡 */
-const DEFAULT_TRACK = { easy: 'limelight', normal: 'pulse', hard: 'namsan' };
+/* 코스별 기본 곡: 10코스 모두 다른 곡, 쉬운 코스일수록 느린 BPM */
+const DEFAULT_TRACK = {
+  easy: 'limelight',      // 01 경춘선숲길 122
+  cheonggye: 'warmup',    // 02 청계천 118
+  seokchon: 'riverside',  // 03 석촌호수 124
+  normal: 'pulse',        // 04 반포한강공원 128
+  yeouido: 'nightbus',    // 05 여의도한강공원 126
+  yangjae: 'acidrun',     // 06 양재천 130
+  olympic: 'uphill',      // 07 올림픽공원 132
+  hard: 'namsan',         // 08 남산 북측순환로 135
+  inwang: 'afterburn',    // 09 인왕산 자락길 138
+  bugak: 'ravefloor'      // 10 북악스카이웨이 142
+};
