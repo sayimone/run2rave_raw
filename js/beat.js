@@ -156,19 +156,12 @@ class BeatEngine {
       const bar = Math.floor((beat - this.countIn) / 4);
       const x = (p) => p && p[s] === 'x';
       if (x(T.kick)) this._kick(t, T.kickType);
-      if (x(T.rumble) && this._on('rumble', bar)) this._rumble(t, T.rumbleVol);
-      if (x(T.metal) && this._on('metal', bar)) this._metal(t);
+      if (T.kit) for (const k in T.kit) if (x(T.kit[k]) && this._on(k, bar)) this._drum(k, t, s, T);
       if (T.riser && this._on('riser', bar) && s === 0 && bar % T.riser === T.riser - 1) this._riser(t, this.interval * 4);
       if (T.hoover && this._on('hoover', bar) && x(T.hoover.pattern)) {
         const ch = T.hoover.chords[bar % T.hoover.chords.length];
         this._hoover(t, ch.map((m) => mtof(T.root + 12 + m)), step * T.hoover.len);
       }
-      if (x(T.hat)) this._hat(t, s % 4 === 0 ? 0.08 : 0.05, 0.035);
-      if (x(T.ohat)) this._hat(t, 0.09, 0.14);
-      if (x(T.ride) && this._on('ride', bar)) this._ride(t);
-      if (x(T.clap)) this._clap(t);
-      if (x(T.rim)) this._rim(t);
-      if (x(T.tom) && this._on('tom', bar)) this._tom(t, s < 8 ? 110 : 82);
 
       if (T.bass && this._on('bass', bar)) {
         const v = T.bass.notes[s];
@@ -204,17 +197,102 @@ class BeatEngine {
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
   }
 
+  /* 킥 종류: 곡마다 다른 킥을 쓴다(한 킥은 최대 두 곡) */
   _kick(t, type = 'punch') {
     if (type === 'industrial') return this._kickHard(t);
+    const K = {
+      deep:    { f0: 120, f1: 38, sw: 0.12, dec: 0.5 },
+      punch:   { f0: 150, f1: 45, sw: 0.12, dec: 0.34 },
+      hard:    { f0: 190, f1: 45, sw: 0.12, dec: 0.28, drive: true },
+      tight:   { f0: 320, f1: 62, sw: 0.04, dec: 0.17, click: 0.22 },
+      muffled: { f0: 115, f1: 40, sw: 0.1, dec: 0.46, lp: 170 },
+      gabber:  { f0: 320, f1: 56, sw: 0.07, dec: 0.33, drive: true, gain: 2.1 }
+    }[type] || {};
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-    const f0 = type === 'hard' ? 190 : type === 'deep' ? 120 : 150;
-    const dec = type === 'deep' ? 0.5 : type === 'hard' ? 0.28 : 0.34;
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(type === 'deep' ? 38 : 45, t + 0.12);
-    g.gain.setValueAtTime(1, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dec);
-    o.connect(g).connect(type === 'hard' ? this.drive : this.master);
-    o.start(t); o.stop(t + dec + 0.02);
+    o.frequency.setValueAtTime(K.f0, t);
+    o.frequency.exponentialRampToValueAtTime(K.f1, t + K.sw);
+    g.gain.setValueAtTime(K.gain || 1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + K.dec);
+    let node = o;
+    if (K.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = K.lp; node = o.connect(f); }
+    node.connect(g).connect(K.drive ? this.drive : this.master);
+    o.start(t); o.stop(t + K.dec + 0.02);
+    if (K.click) this._noise(t, 'highpass', 4000, 0.7, K.click, 0.008);
+  }
+
+  /* 드럼 키트: 이름 → 소리 */
+  _drum(k, t, s, T) {
+    switch (k) {
+      case 'hat': return this._hat(t, s % 4 === 0 ? 0.08 : 0.05, 0.035);
+      case 'ohat': return this._hat(t, 0.09, 0.14);
+      case 'shaker': return this._noise(t, 'bandpass', 6200, 1.2, s % 2 ? 0.07 : 0.04, 0.06, 0.012);
+      case 'crispy': return this._noise(t, 'highpass', 11000, 0.7, s % 4 === 2 ? 0.12 : 0.07, 0.02);
+      case 'tick': return this._metalHat(t, 0.03, s % 4 === 0 ? 0.06 : 0.035);
+      case 'mohat': return this._metalHat(t, 0.16, 0.07);
+      case 'ride': return this._ride(t);
+      case 'clap': return this._clap(t);
+      case 'snap': return this._noise(t, 'bandpass', 2600, 2.2, 0.34, 0.05, 0, true);
+      case 'snare': return this._snare(t);
+      case 'burst': return this._burst(t);
+      case 'rim': return this._rim(t);
+      case 'tom': return this._tom(t, s < 8 ? 110 : 82);
+      case 'conga': return this._conga(t, s % 8 < 4 ? 330 : 250);
+      case 'cowbell': return this._cowbell(t);
+      case 'metal': return this._metal(t);
+      case 'rumble': return this._rumble(t, T.rumbleVol);
+    }
+  }
+
+  _noise(t, type, freq, q, vol, len, attack = 0, verb = false) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    if (attack) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); }
+    else g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + attack + len);
+    s.connect(f).connect(g); g.connect(this.master); if (verb) g.connect(this.verbIn);
+    s.start(t, Math.random() * 0.1); s.stop(t + attack + len + 0.02);
+  }
+
+  /* 808식 금속 하이햇: 사각파 여섯 개를 겹쳐 고역만 남긴다 */
+  _metalHat(t, len, vol) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'highpass'; f.frequency.value = 8000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    f.connect(g).connect(this.master);
+    [2, 3, 4.16, 5.43, 6.79, 8.21].forEach((r) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 330 * r; o.connect(f); o.start(t); o.stop(t + len + 0.02); });
+  }
+
+  _snare(t) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.05);
+    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.12);
+    this._noise(t, 'highpass', 1600, 0.7, 0.2, 0.16, 0, true);
+  }
+
+  /* 거칠게 찌그러진 노이즈 타격(인더스트리얼 클랩 자리) */
+  _burst(t) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    s.connect(f).connect(g); g.connect(this.drive); g.connect(this.verbIn);
+    s.start(t); s.stop(t + 0.24);
+  }
+
+  _conga(t, freq) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq * 1.25, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.03);
+    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(this.master); g.connect(this.delayIn);
+    o.start(t); o.stop(t + 0.22);
+  }
+
+  _cowbell(t) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain();
+    f.type = 'bandpass'; f.frequency.value = 800; f.Q.value = 1.5;
+    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    [540, 800].forEach((fr) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = fr; o.connect(f); o.start(t); o.stop(t + 0.24); });
+    f.connect(g); g.connect(this.master); g.connect(this.delayIn);
   }
 
   /* 창고 레이브 킥: 높은 데서 확 떨어지는 몸통 + 짧은 어택, 디스토션 */
