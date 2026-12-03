@@ -88,6 +88,7 @@
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
     if (id === 'to') { musicStop(); prepareRun(); } else musicPlay();
+    if (id === 'run') showMe();
     const scr = document.getElementById(id); if (scr) scr.scrollTop = 0;
   }
   document.addEventListener('click', (e) => {
@@ -125,6 +126,20 @@
       out.push(pts[pts.length - 1]); pts = out;
     }
     return 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
+  }
+
+  /* 현위치: 브라우저 위치를 받아 서울 안이면 지도에 표시 (한 번만 묻는다) */
+  let askedLoc = false;
+  function showMe() {
+    if (askedLoc || !navigator.geolocation) return;
+    askedLoc = true;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude: la, longitude: lo } = pos.coords;
+      if (la < 37.41 || la > 37.72 || lo < 126.76 || lo > 127.19) return;   // 서울 밖이면 표시하지 않음
+      const p = seoulXY(la, lo), g = svg('g', { class: 'me', 'aria-label': '현위치' }, $('#map'));
+      svg('circle', { cx: p.x, cy: p.y, r: 18, class: 'me-pulse' }, g);
+      svg('circle', { cx: p.x, cy: p.y, r: 14, class: 'me-dot' }, g);
+    }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
   }
 
   function buildMap() {

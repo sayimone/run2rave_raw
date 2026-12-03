@@ -103,30 +103,36 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .pin.on .pin-label { fill: var(--pin); opacity: 1; }
 .pin-label { font-family: var(--cond); font-weight: 800; font-size: 30px; fill: var(--black); }
 
-.panel { background: var(--black); color: var(--white); border-radius: 24px; padding: 18px; }
-.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-.tabs button { flex: 1; font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: 0; border: 2px solid #444; border-radius: 999px; padding: 5px 0; color: #999; }
+.panel { background: var(--black); color: var(--white); border-radius: 24px; padding: 20px 20px 22px; }
+/* 위계: 난이도 탭 → 코스 칩 → (여백) 번호·이름 → 고도 → 숫자 → 음악 → 출발 */
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tabs button { flex: 1; font-family: var(--cond); font-weight: 700; font-size: 10px; letter-spacing: 0; border: 1.5px solid #444; border-radius: 999px; padding: 6px 0; color: #999; }
 .tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: var(--black); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 12px; }
-.chips button { font-family: var(--sans); font-weight: 700; font-size: 12px; border: 2px solid #333; border-radius: 10px; padding: 5px 9px; color: var(--white); }
-.chips button b { font-family: var(--cond); font-size: 10px; margin-right: 5px; }
-.chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--white); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #262626; }
+.chips button { font-family: var(--sans); font-weight: 500; font-size: 12px; border: 1.5px solid #333; border-radius: 999px; padding: 5px 11px; color: #ccc; }
+.chips button b { font-family: var(--cond); font-size: 9px; margin-right: 5px; }
+.chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--white); font-weight: 700; }
 .chips button[aria-pressed="true"] b { color: var(--accent); }
-.panel-head { margin: 4px 0 2px; }
-.panel-head span { display: block; font-family: var(--cond); font-weight: 800; font-size: 13px; color: var(--accent); margin-bottom: 4px; }
-.panel h3 { font-size: 30px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
-.panel-elev { display: block; width: 100%; height: 54px; margin: 14px 0 8px; }
+.panel-head { margin-bottom: 16px; }
+.panel-head span { display: block; font-family: var(--cond); font-weight: 800; font-size: 11px; color: var(--accent); margin-bottom: 6px; }
+.panel h3 { font-size: 32px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; }
+.panel-elev { display: block; width: 100%; height: 40px; margin-bottom: 14px; }
 .panel-elev path { fill: var(--accent); opacity: .85; }
-.panel-nums { display: flex; justify-content: space-between; margin-bottom: 14px; font-family: var(--cond); font-weight: 700; font-size: 10px; color: var(--white); }
-.panel-nums b { font-size: 22px; margin-right: 3px; }
-.music-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 2px solid #333; border-radius: 16px; margin-bottom: 12px; text-align: left; }
+.panel-nums { display: flex; justify-content: space-between; margin-bottom: 22px; font-family: var(--cond); font-weight: 700; font-size: 9px; color: #bbb; }
+.panel-nums b { font-size: 20px; margin-right: 3px; color: var(--white); }
+.music-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; background: #1a1a1a; border-radius: 14px; margin-bottom: 10px; text-align: left; }
 .music-row .eq { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
 .music-row .eq i { width: 4px; background: var(--accent); border-radius: 2px; animation: eq 1s ease-in-out infinite; transform-origin: bottom; }
 .music-row .eq i:nth-child(1) { height: 60%; } .music-row .eq i:nth-child(2) { height: 100%; animation-delay: .2s; } .music-row .eq i:nth-child(3) { height: 40%; animation-delay: .4s; }
 @keyframes eq { 50% { transform: scaleY(.4); } }
-.music-row b { font-family: var(--cond); font-size: 15px; font-weight: 700; }
+.music-row b { font-family: var(--cond); font-size: 14px; font-weight: 700; }
 .music-row span { margin-left: auto; font-family: var(--cond); font-weight: 700; color: var(--accent); font-size: 12px; }
 .panel .btn { background: var(--accent); color: var(--black); border-color: var(--accent); width: 100%; }
+.panel .btn.big { padding: 14px 24px; font-size: 16px; }
+/* 현위치 마커 (실제 지도 앱처럼 점 + 퍼지는 원) */
+.me-dot { fill: var(--blue); stroke: var(--white); stroke-width: 6; }
+.me-pulse { fill: var(--blue); opacity: .3; transform-box: fill-box; transform-origin: center; animation: me 2s ease-out infinite; }
+@keyframes me { from { transform: scale(.6); opacity: .45; } to { transform: scale(2.4); opacity: 0; } }
 
 /* ---------- 음악 시트 ---------- */
 .sheet { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; }
