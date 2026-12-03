@@ -55,7 +55,9 @@
       if (Math.abs(bgm.volume - target) < 0.06) { bgm.volume = target; clearInterval(fadeTimer); then && then(); }
     }, 40);
   }
+  let plMode = null;   // 플레이리스트: null(자동) | 'bgm' | 'off' | 트랙 id
   function musicPlay() {
+    if (plMode && plMode !== 'bgm') return;
     if (!musicOn || document.body.dataset.screen === 'to' || !$('#music-sheet').hidden) return;
     if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => fadeTo(0.7)).catch(() => {}); }
     else fadeTo(0.7);
@@ -82,8 +84,9 @@
   /* ---------- 화면 전환 ---------- */
   function go(id) {
     if (id === 'to' && !course) id = 'run';
-    if (id === 'rave' && !result) id = 'run';
     if (document.body.dataset.screen === 'to' && id !== 'to') stopRun();
+    if (id !== 'rave' && plMode) plStop();
+    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; $('#rave-kicker').textContent = 'RAVE'; } $('#rave-title').textContent = result ? '도착했어요.' : '먼저 들어 봐요.'; renderPlaylist(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
@@ -561,6 +564,55 @@
     hydrateFigs($('#venue-art'));
     makeTicket();
   }
+
+  /* ---------- RAVE 플레이리스트: 배경 음악 + 테크노 10곡 ---------- */
+  const BGM_INFO = { name: 'You Know Me', by: 'Jeremy Black' };
+  function plNow() { return plMode || (bgm.paused ? null : 'bgm'); }
+  function renderPlaylist() {
+    const now = plNow();
+    const row = (id, no, name, sub, bpm) => `
+      <li><button data-pl="${id}" aria-pressed="${now === id}" aria-label="${name} ${now === id ? '멈추기' : '재생'}">
+        <span class="no">${no}</span>
+        <span class="tt"><b>${name}</b><small>${sub}</small></span>
+        <span class="bpm">${bpm}</span>
+        <i class="pl-ic" aria-hidden="true"></i>
+      </button></li>`;
+    const items = [row('bgm', '00', BGM_INFO.name, `BGM · ${BGM_INFO.by}`, '')].concat(
+      TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t, i) => {
+        const c = COURSES.find((x) => DEFAULT_TRACK[x.id] === t.id);
+        return row(t.id, String(i + 1).padStart(2, '0'), t.name, `${t.mood}${c ? ' · ' + c.name : ''}`, `${t.bpm}<em>BPM</em>`);
+      }));
+    $('#playlist').innerHTML = items.join('');
+    $('#pl-count').textContent = `${TRACKS.length + 1}곡`;
+  }
+  function plStop() {
+    if (plMode && plMode !== 'bgm' && plMode !== 'off') { engine.stop(); engine.pause(); }
+    plMode = null;
+    musicPlay();
+  }
+  $('#playlist').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pl]');
+    if (!b) return;
+    e.stopPropagation();
+    const id = b.dataset.pl;
+    if (plNow() === id) {                       // 같은 곡 → 멈춤
+      if (id === 'bgm') musicStop(); else { engine.stop(); engine.pause(); }
+      plMode = 'off';
+    } else if (id === 'bgm') {
+      engine.stop(); engine.pause();
+      plMode = 'bgm';
+      if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => fadeTo(0.7)).catch(() => {}); } else fadeTo(0.7);
+    } else {
+      musicStop();
+      plMode = id;
+      const t = TRACKS.find((x) => x.id === id);
+      engine.unlock();
+      engine.start(t.bpm, t, { preview: true });
+    }
+    renderPlaylist();
+  });
+  bgm.addEventListener('play', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
+  bgm.addEventListener('pause', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
 
   function venueArt(id) {
     let lines = '';

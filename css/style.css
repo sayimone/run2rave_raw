@@ -274,6 +274,26 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 #ticket { width: 100%; height: auto; margin: 14px 0; border-radius: 12px; transform: rotate(-1.2deg); }
 .rave-actions { display: flex; gap: 8px; }
 .rave-actions .btn { flex: 1; }
+#rave.empty :is(.result, .name-input, #ticket, .rave-actions) { display: none; }
+#rave.empty h2 { margin-bottom: 18px; }
+.playlist { margin-top: 22px; background: var(--black); color: var(--white); border-radius: 24px; padding: 16px 12px 10px; }
+.pl-head { display: flex; align-items: baseline; padding: 0 8px 8px; border-bottom: 1px solid #2a2a2a; margin-bottom: 4px; }
+.pl-head b { font-family: var(--cond); font-weight: 800; font-size: 16px; }
+.pl-head span { margin-left: auto; font-size: 12px; font-weight: 700; color: #888; }
+.pl { list-style: none; }
+.pl button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 8px; border-radius: 14px; text-align: left; color: inherit; }
+.pl button[aria-pressed="true"] { background: #1c1c1c; }
+.pl .no { font-family: var(--cond); font-weight: 700; font-size: 12px; width: 22px; flex: none; }
+.pl .tt { flex: 1; min-width: 0; }
+.pl .tt b { display: block; font-family: var(--cond); font-size: 15px; font-weight: 700; }
+.pl .tt small { display: block; font-size: 12px; font-weight: 500; color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl .bpm { font-family: var(--cond); font-weight: 700; font-size: 14px; flex: none; }
+.pl .bpm em { font-style: normal; font-size: 9px; margin-left: 2px; }
+.pl button[aria-pressed="true"] :is(.no, .bpm, .tt b) { color: var(--accent); }
+.pl-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
+.pl-ic::before { content: ''; position: absolute; left: 11px; top: 8px; border-left: 9px solid currentColor; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+.pl button[aria-pressed="true"] .pl-ic { background: var(--accent); border-color: var(--accent); color: var(--black); }
+.pl button[aria-pressed="true"] .pl-ic::before { left: 9px; top: 8px; width: 3px; height: 10px; border: 0; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
 
 /* ---------- 소개 ---------- */
 .about-hero { position: relative; min-height: 420px; }
