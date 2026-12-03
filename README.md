@@ -31,10 +31,11 @@
 | 07 NORMAL 올림픽공원 | 평화의광장 → 몽촌토성 → 88호수 → 만남의광장 | 2.5km · +29m | Uphill 132 | R2R ARENA |
 | 08 HARD 남산 북측순환로 | 국립극장 앞 → 북측순환로 입구 쉼터 | 3.4km · +82m | Namsan 135 | R2R WAVE |
 | 09 HARD 인왕산 자락길 | 사직단 → 수성동계곡 → 초소책방 → 윤동주문학관 | 3.1km · +125m | Afterburn 138 | R2R ECHO |
-| 10 HARD 북악스카이웨이 | 창의문(자하문고개) → 북악 팔각정 | 2.8km · +172m | Rave Floor 142 | R2R PEAK |
+| 10 HARD 하늘공원·노을공원 | 하늘계단 → 하늘공원 → 노을공원 | 2.7km · +148m | Rave Floor 142 | R2R PEAK |
 
 - 판정 폭·기준 속도·색은 난이도별로 같다(EASY 0.15초·8km/h, NORMAL 0.12초·10km/h, HARD 0.09초·12km/h).
 - 결과 화면 그림과 입장권 도장 모양은 난이도별(loop / ripple / wave), 도장 글자는 베뉴 이름.
+- 코스를 고르면 코스 카드와 출발 화면에 그 장소의 풍경 사진이 깔린다(`js/photos.js`, Wikimedia Commons 사진을 바로 불러옴, 출처는 소개 화면 맨 아래 CREDITS).
 - 양재천·청계천처럼 평평한 길도 SRTM 잡음 때문에 오르막이 조금 잡힌다(아래 '속도 계산' 참고).
 
 ## 속도 계산
@@ -76,6 +77,7 @@ assets/mockup/    포스터·리스트밴드·캔 목업 (JPG로 압축)
 | `line-run` · `line-jump` · `line-dance` | 선 피규어 3종 |
 | `fig-group` · `line-group` | 세 피규어가 이어진 그룹 |
 | `line-two` | 선으로 된 심볼 '2' |
+| `r2r-sig` · `r2r-stack` · `r2r-short` · `r2r-symbol` | 로고: 기본형 · 세로형 · 약칭형 R2R · 심볼 (Figma 브랜드 매뉴얼) |
 
 색은 CSS `color`(몸), `--star`(별), 선 굵기는 `--line`으로 바꾼다.
 
@@ -97,7 +99,8 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 ## 할 일
 
 - [x] 피규어·심볼 '2'를 원본 SVG로 교체
-- [ ] 시그니처·워드마크 원본 SVG 받아서 교체 (지금은 프로포절 PDF에서 따낸 임시 PNG)
+- [x] 시그니처·워드마크·약칭형·심볼을 Figma 브랜드 매뉴얼의 원본 벡터로 교체 (`assets/svg/brand/`, 스프라이트 `r2r-sig` · `r2r-stack` · `r2r-short` · `r2r-symbol`, 입장권은 `js/brand.js` 패스)
+- [x] 서체·색을 브랜드 매뉴얼 기준으로: Unbounded + Noto Sans KR, #EBFF50 · #0A0A0A · #EEEEEE · #3E5FD8 · #F04BA6 · #8EE000
 - [x] 코스 경로를 OpenStreetMap 실제 길 데이터로 교체 (`data/osm-export.geojson` → `tools/build_routes.py`)
 - [x] 코스 10개로 확장 (추가 7코스: OSM API에서 받은 길로 경로 계산 → `data/new-routes-raw.json` → `tools/build_new_routes.py` → `tools/build_elevation.py`)
 - [ ] 코스별 배경 일러스트 (철길·동네 / 강변·다리 / 숲·언덕)
@@ -109,4 +112,5 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 - 브랜드 기획·디자인 시스템(로고, 심볼, 피규어): Team 3 브랜드 프로포절 A안 '살아있는 내면의 공명'
 - 지도 데이터: © OpenStreetMap contributors (ODbL) · 고도: NASA SRTM
 - 배경 음악: Jeremy Black, "You Know Me" (사용 조건 확인 필요)
-- 폰트: Pretendard, Oswald (SIL Open Font License)
+- 폰트: Unbounded, Noto Sans KR (SIL Open Font License)
+- 코스 사진: Wikimedia Commons (사진마다 저작자·라이선스는 `js/photos.js`와 소개 화면 CREDITS)

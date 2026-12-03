@@ -24,6 +24,10 @@
     });
   }
   hydrateFigs();
+  // 사진 출처 (소개 화면 크레딧)
+  $('#photo-credits').innerHTML = COURSES.map((c) => { const p = PHOTOS[c.id]; return `<li><a href="${p.page}" target="_blank" rel="noopener">${c.name}</a> 사진: ${p.credit}, ${p.license}, Wikimedia Commons</li>`; }).join('');
+  // 코스 사진 미리 불러오기
+  setTimeout(() => Object.values(PHOTOS).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
 
   /* 데스크톱에서는 폰 프레임이 화면에 들어오도록 축소 */
   function fitDevice() {
@@ -99,28 +103,52 @@
   }
 
   /* ---------- 1. 코스 선택: 서울 외곽선 지도 위 실제 경로 ---------- */
-  const PIN_LABEL = { bugak: [70, -20], inwang: [-80, 10], cheonggye: [90, 14], hard: [20, 75], olympic: [85, 14], seokchon: [-10, 80] };
+  // 코스 번호 라벨 위치 (코스 중심에서의 거리, 지도 좌표). 도심·송파처럼 가까운 코스끼리 겹치지 않게 방향을 나눔
+  const PIN_LABEL = {
+    easy: [-52, 12], cheonggye: [70, 12], seokchon: [0, 58], normal: [0, 52], yeouido: [-6, 52],
+    yangjae: [58, 40], olympic: [46, -18], hard: [66, 22], inwang: [-50, 14], haneul: [50, -14]
+  };
+  /* 한강 선: 들쭉날쭉한 꼭짓점을 걸러(RDP) 부드럽게 다듬는다(Chaikin) */
+  function smoothPath(d) {
+    let pts = d.match(/-?[\d.]+/g).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []);
+    const rdp = (p, eps) => {
+      if (p.length < 3) return p;
+      const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      let im = 0, dm = 0;
+      for (let i = 1; i < p.length - 1; i++) { const dd = Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L; if (dd > dm) { dm = dd; im = i; } }
+      return dm > eps ? rdp(p.slice(0, im + 1), eps).slice(0, -1).concat(rdp(p.slice(im), eps)) : [a, b];
+    };
+    pts = rdp(pts, 6);
+    for (let k = 0; k < 3; k++) {
+      const out = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); }
+      out.push(pts[pts.length - 1]); pts = out;
+    }
+    return 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
+  }
+
   function buildMap() {
     const m = $('#map');
     m.setAttribute('viewBox', SEOUL.viewBox);
     $('#seoul-outline').setAttribute('d', SEOUL.outline);
     $('#seoul-districts').setAttribute('d', SEOUL.districts);
-    $('#seoul-river-o').setAttribute('d', SEOUL.river);
-    $('#seoul-river-i').setAttribute('d', SEOUL.river);
+    const river = smoothPath(SEOUL.river);
+    $('#seoul-river-o').setAttribute('d', river);
+    $('#seoul-river-i').setAttribute('d', river);
     const pins = $('#pins');
     COURSES.forEach((c) => {
-      const g = svg('g', { class: 'pin', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.level} ${c.name}` }, pins);
+      const g = svg('g', { class: 'pin', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.level} ${c.name}`, style: `--pin:${c.color}` }, pins);
       const pts = c.route.map(([la, lo]) => seoulXY(la, lo));
       const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-      const k = 2.0;   // 실제 크기로는 너무 작아 보여서 제자리에서 확대
+      const k = 1.4;   // 실제 크기로는 너무 작아 보여서 제자리에서 조금만 확대 (가까운 코스끼리 겹치지 않을 만큼)
       const P = (p) => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
-      svg('circle', { cx, cy, r: 70, class: 'pin-hit' }, g);
-      svg('path', { d: 'M' + pts.map(P).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'), class: 'pin-route' }, g);
+      svg('circle', { cx, cy, r: 46, class: 'pin-hit' }, g);
+      const d = 'M' + pts.map(P).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L');
+      svg('path', { d, class: 'pin-route' }, g);
       const e = P(pts[pts.length - 1]);
       svg('circle', { cx: e.x, cy: e.y, r: 14, class: 'pin-core' }, g);
-      const below = c.route[0][0] < 37.53;   // 한강 남쪽 코스는 라벨을 아래로
-      const [dx, dy] = PIN_LABEL[c.id] || [0, below ? 78 : -50];   // 도심 코스는 라벨이 겹치지 않게 옆으로
-      const t = svg('text', { x: cx + dx, y: cy + dy, class: 'pin-label', 'text-anchor': 'middle' }, g);
+      const [dx, dy] = PIN_LABEL[c.id] || [0, -40];
+      const t = svg('text', { x: cx + dx, y: cy + dy + 11, class: 'pin-label', 'text-anchor': 'middle' }, g);
       t.textContent = c.level.split(' ')[0];   // 코스 번호 01~10
       g.addEventListener('click', () => selectCourse(c.id));
       g.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectCourse(c.id); } });
@@ -142,7 +170,7 @@
     $('#track-list').innerHTML = TRACKS.map((t, i) => `
       <li><button data-track="${t.id}" aria-pressed="${t.id === m.track.id}">
         <span class="no">${String(i + 1).padStart(2, '0')}</span>
-        <span class="tt"><b>${t.name}</b><small>${t.mood}</small></span>
+        <span class="tt"><b>${t.name}</b></span>
         <span class="bpm">${t.bpm}</span>
       </button></li>`).join('');
     $$('[data-track]').forEach((b) => b.addEventListener('click', () => {
@@ -190,8 +218,7 @@
     $('#course-panel').innerHTML = `
       <div class="tabs" role="tablist">${TIERS.map((t) => `<button role="tab" data-tier="${t}" aria-selected="${t === course.tier}">${t.toUpperCase()}</button>`).join('')}</div>
       <div class="chips">${COURSES.filter((c) => c.tier === course.tier).map((c) => `<button data-pick="${c.id}" aria-pressed="${c.id === course.id}"><b>${c.level.split(' ')[0]}</b>${c.name}</button>`).join('')}</div>
-      <h3>${course.name}</h3>
-      <p class="panel-route">${course.from} → ${course.venue.name}</p>
+      <div class="panel-photo" style="background-image:url('${PHOTOS[course.id].src}')"><span>${course.level.split(' ')[0]}</span><h3>${course.name}</h3></div>
       <svg class="panel-elev" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path d="${elevArea(course, 300, 70)}"/></svg>
       <p class="panel-nums"><span><b>${course.distanceKm.toFixed(1)}</b>KM</span><span><b>+${course.elevation.gain}</b>M</span><span><b>${pace(baseKmh(course, m.bpm))}</b>/KM</span></p>
       <button class="music-row" id="music-open" aria-label="음악 고르기"><span class="eq"><i></i><i></i><i></i></span><b>${m.track.name}</b><span>${m.bpm} BPM ›</span></button>
@@ -227,6 +254,7 @@
     const c = course;
     $('#to').dataset.course = c.id;
     $('#ready-name').textContent = `${c.level} · ${c.name}`;
+    $('#ready-photo').style.backgroundImage = `url('${PHOTOS[c.id].src}')`;
     $('#ready-track').textContent = `♪ ${music().track.name} · ${music().bpm} BPM`;
     $('#paused').hidden = true;
     setupMap();

@@ -1,0 +1,15 @@
+/* 코스 풍경 사진 — Wikimedia Commons (각 사진의 저작자·라이선스는 credit, 원본은 page)
+ * 코스를 고르면 코스 카드 위에, 출발 전 화면 뒤에 깔린다. 1280px 썸네일을 바로 불러온다.
+ */
+const PHOTOS = {
+  easy: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/20180106_Korail_Hwarangdae_Stn.-1.jpg/1280px-20180106_Korail_Hwarangdae_Stn.-1.jpg', credit: 'Sim1992', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:20180106_Korail_Hwarangdae_Stn.-1.jpg' },
+  cheonggye: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/20240413_Cheonggyecheon.jpg/1280px-20240413_Cheonggyecheon.jpg', credit: 'Jjw', license: 'CC BY 4.0', page: 'https://commons.wikimedia.org/wiki/File:20240413_Cheonggyecheon.jpg' },
+  seokchon: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/%EC%84%9D%EC%B4%8C%ED%98%B8%EC%88%98.jpg/1280px-%EC%84%9D%EC%B4%8C%ED%98%B8%EC%88%98.jpg', credit: 'Kth696586', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:%EC%84%9D%EC%B4%8C%ED%98%B8%EC%88%98.jpg' },
+  normal: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Banpo_Moonlight_Rainbow_Fountain.jpg/1280px-Banpo_Moonlight_Rainbow_Fountain.jpg', credit: 'Cookinu', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Banpo_Moonlight_Rainbow_Fountain.jpg' },
+  yeouido: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/November_2019_Yeouido_02.jpg/1280px-November_2019_Yeouido_02.jpg', credit: 'Willem van Valkenburg', license: 'CC BY 2.0', page: 'https://commons.wikimedia.org/wiki/File:November_2019_Yeouido_02.jpg' },
+  yangjae: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/BRINKHOFF_003230.jpg/1280px-BRINKHOFF_003230.jpg', credit: 'Sven Brinkhoff', license: 'CC BY-SA 3.0', page: 'https://commons.wikimedia.org/wiki/File:BRINKHOFF_003230.jpg' },
+  olympic: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Olympic_Park_Seoul.jpg/1280px-Olympic_Park_Seoul.jpg', credit: 'Silas Low', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Olympic_Park_Seoul.jpg' },
+  hard: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Namsan_Afternoon_Stroll.jpg/1280px-Namsan_Afternoon_Stroll.jpg', credit: 'Science Shrestha', license: 'CC BY-SA 3.0', page: 'https://commons.wikimedia.org/wiki/File:Namsan_Afternoon_Stroll.jpg' },
+  inwang: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Inwangsan_Mountain_20161102_09_%2830638578761%29.jpg/1280px-Inwangsan_Mountain_20161102_09_%2830638578761%29.jpg', credit: 'Republic of Korea (Korea.net)', license: 'CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:Inwangsan_Mountain_20161102_09_(30638578761).jpg' },
+  haneul: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/KOCIS_Korea_Autumn_SkyPark_24_%2810471380725%29.jpg/1280px-KOCIS_Korea_Autumn_SkyPark_24_%2810471380725%29.jpg', credit: 'Korea.net / KOCIS (Jeon Han)', license: 'CC BY-SA 2.0', page: 'https://commons.wikimedia.org/wiki/File:KOCIS_Korea_Autumn_SkyPark_24_(10471380725).jpg' }
+};

@@ -39,9 +39,9 @@ CPS = {
     'yangjae': ['KM'],
     'olympic': [('몽촌토성', 37.52274, 127.11871), ('88호수', 37.52204, 127.12572)],
     'inwang': [('수성동계곡', 37.58121, 126.96294), ('무무대', 37.58391, 126.96395), ('초소책방', 37.58597, 126.96425)],
-    'bugak': [('북악스카이웨이2교', 37.59710, 126.97032), ('2 KM', None, None)],
+    'haneul': [('하늘공원', 37.56897, 126.88635), ('노을공원 입구', 37.56959, 126.88065)],
 }
-KEYS = {'cg': 'cheonggye', 'sc': 'seokchon', 'yd': 'yeouido', 'yj': 'yangjae', 'op': 'olympic', 'iw': 'inwang', 'bk': 'bugak'}
+KEYS = {'cg': 'cheonggye', 'sc': 'seokchon', 'yd': 'yeouido', 'yj': 'yangjae', 'op': 'olympic', 'iw': 'inwang', 'hn': 'haneul'}
 
 raw = json.load(open('data/new-routes-raw.json'))
 routes = json.load(open('data/routes.json'))

@@ -1,10 +1,13 @@
-/* 리스트밴드형 입장권을 캔버스에 그린다 (1200 x 480) */
-const TicketImages = {};
-['wordmark-white', 'symbol-green'].forEach((n) => {
-  const img = new Image();
-  img.src = `assets/img/${n}.png`;
-  TicketImages[n] = img;
-});
+/* 리스트밴드형 입장권을 캔버스에 그린다 (1200 x 480). 로고는 js/brand.js의 패스 */
+const DISPLAY = 'Unbounded, sans-serif';
+
+function drawLogo(c, key, x, y, h, color) {
+  const b = BRAND[key], [vx, vy, vw, vh] = b.viewBox.split(' ').map(Number);
+  const k = h / vh;
+  c.save(); c.translate(x - vx * k, y - vy * k); c.scale(k, k);
+  c.fillStyle = color; b.d.forEach((d) => c.fill(new Path2D(d))); c.restore();
+  return vw * k;
+}
 
 function drawTicket(canvas, d) {
   const c = canvas.getContext('2d');
@@ -13,40 +16,40 @@ function drawTicket(canvas, d) {
   c.clearRect(0, 0, W, H);
 
   // 바탕
-  roundRect(c, 0, 0, W, H, 36); c.fillStyle = '#000'; c.fill();
+  roundRect(c, 0, 0, W, H, 36); c.fillStyle = '#0A0A0A'; c.fill();
 
-  // 왼쪽 스텁
+  // 왼쪽 스텁: 약칭형 로고와 입장 번호
   c.save(); roundRect(c, 0, 0, 300, H, 36); c.clip();
-  c.fillStyle = '#EAFE50'; c.fillRect(0, 0, 300, H); c.restore();
-  c.fillStyle = '#000';
-  c.font = '700 22px Oswald, sans-serif';
-  c.fillText('ADMIT ONE', 36, 64);
-  c.font = '700 96px Oswald, sans-serif';
-  c.fillText('R2R', 36, 190);
-  c.fillText(d.no, 36, 300);
+  c.fillStyle = '#EBFF50'; c.fillRect(0, 0, 300, H); c.restore();
+  drawLogo(c, 'r2r-short', 36, 52, 72, '#0A0A0A');
+  c.fillStyle = '#0A0A0A';
+  c.font = `800 92px ${DISPLAY}`;
+  c.fillText(d.no, 32, 300);
+  drawLogo(c, 'r2r-symbol', 36, 352, 84, '#0A0A0A');
   // 절취선
-  c.strokeStyle = '#000'; c.setLineDash([10, 10]); c.lineWidth = 3;
+  c.strokeStyle = '#0A0A0A'; c.setLineDash([10, 10]); c.lineWidth = 3;
   c.beginPath(); c.moveTo(300, 20); c.lineTo(300, H - 20); c.stroke();
   c.setLineDash([]);
 
   // 본문
-  c.fillStyle = '#fff';
-  c.font = '700 96px Oswald, sans-serif';
-  c.fillText(d.name.toUpperCase(), 350, 150);
+  c.fillStyle = '#EEEEEE';
+  c.font = `800 72px ${DISPLAY}`;
+  c.fillText(d.name.toUpperCase(), 350, 140);
 
-  // 기록
-  const stats = [[d.avgKmh.toFixed(1), 'KM/H'], [`${d.acc}%`, 'BEAT']];
-  stats.forEach(([v, l], i) => {
-    const x = 350 + i * 290;
-    c.fillStyle = accent; c.font = '700 110px Oswald, sans-serif';
-    c.fillText(v, x, 330);
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.font = '700 30px Oswald, sans-serif';
-    c.fillText(l, x, 372);
+  // 기록 (단위도 같은 색으로)
+  const stats = [[d.avgKmh.toFixed(1), 'KM/H'], [`${d.acc}`, '%']];
+  let x = 350;
+  stats.forEach(([v, l]) => {
+    c.fillStyle = accent; c.font = `800 92px ${DISPLAY}`;
+    c.fillText(v, x, 300);
+    x += c.measureText(v).width + 10;
+    c.font = `700 26px ${DISPLAY}`;
+    c.fillText(l, x, 300);
+    x += c.measureText(l).width + 46;
   });
 
-  // 워드마크
-  const wm = TicketImages['wordmark-white'];
-  if (wm.complete && wm.naturalWidth) c.drawImage(wm, 350, 400, 220, 220 * wm.naturalHeight / wm.naturalWidth);
+  // 시그니처
+  drawLogo(c, 'r2r-sig', 350, 380, 44, '#EEEEEE');
 
   // 베뉴 도장
   drawStamp(c, d.course.venue, 1040, 230, accent);
@@ -72,7 +75,7 @@ function drawStamp(c, venue, x, y, color) {
     c.stroke();
   }
   c.globalAlpha = 1;
-  c.fillStyle = color; c.font = '700 34px Oswald, sans-serif'; c.textAlign = 'center';
+  c.fillStyle = color; c.font = `700 26px ${DISPLAY}`; c.textAlign = 'center';
   c.fillText(label.toUpperCase(), 0, 120);
   c.restore();
 }

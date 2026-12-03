@@ -98,5 +98,5 @@ const DEFAULT_TRACK = {
   olympic: 'uphill',      // 07 올림픽공원 132
   hard: 'namsan',         // 08 남산 북측순환로 135
   inwang: 'afterburn',    // 09 인왕산 자락길 138
-  bugak: 'ravefloor'      // 10 북악스카이웨이 142
+  haneul: 'ravefloor'     // 10 하늘공원·노을공원 142
 };
