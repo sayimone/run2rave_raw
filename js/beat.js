@@ -14,7 +14,15 @@ class BeatEngine {
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      const c = this.ctx = new AC();
+      this._build(new AC());
+    }
+    if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume();
+  }
+
+  /* 소리 그래프(마스터·딜레이·리버브)를 주어진 컨텍스트 위에 만든다 */
+  _build(c) {
+    {
+      this.ctx = c;
       this.master = c.createGain();
       this.master.gain.value = 0.7;
       const comp = c.createDynamicsCompressor();
@@ -40,7 +48,36 @@ class BeatEngine {
       const dg = c.createGain(); dg.gain.value = 0.55;
       this.drive.connect(dg).connect(this.master);
     }
-    if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume();
+  }
+
+  /* 곡을 bars마디 길이의 끊김 없는 루프 오디오로 미리 만든다(오디오 태그로 틀면 화면이 꺼져도 재생된다).
+   * 2배 길이로 만든 뒤 뒤쪽 절반을 잘라 써서, 처음에도 앞 마디의 리버브·딜레이 꼬리가 이어지게 한다. */
+  static async renderLoop(track, bpm, bars = 8) {
+    const sr = 44100, loopSec = bars * 4 * 60 / bpm;
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OAC(2, Math.ceil(loopSec * 2 * sr), sr);
+    const e = new BeatEngine();
+    e._build(off);
+    e.interval = 60 / bpm; e.countIn = 0; e.preview = true; e.track = track;
+    e.delay.delayTime.value = e.interval * 0.75;
+    e.startTime = 0; e.nextStep = 0;
+    e.now = () => loopSec * 2 - 0.2;
+    e._schedule();
+    const buf = await off.startRendering();
+    const from = Math.round(loopSec * sr), n = Math.round(loopSec * sr);
+    return BeatEngine.wav([buf.getChannelData(0).subarray(from, from + n), buf.getChannelData(1).subarray(from, from + n)], sr);
+  }
+
+  static wav(chs, sr) {
+    const n = chs[0].length, data = new DataView(new ArrayBuffer(44 + n * 4));
+    const str = (o, t) => { for (let i = 0; i < t.length; i++) data.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); data.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt ');
+    data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 2, true);
+    data.setUint32(24, sr, true); data.setUint32(28, sr * 4, true); data.setUint16(32, 4, true); data.setUint16(34, 16, true);
+    str(36, 'data'); data.setUint32(40, n * 4, true);
+    let o = 44;
+    for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { const v = Math.max(-1, Math.min(1, chs[c][i])); data.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+    return new Blob([data], { type: 'audio/wav' });
   }
 
   now() { return this.ctx ? this.ctx.currentTime : performance.now() / 1000; }

@@ -59,7 +59,7 @@
   function musicPlay() {
     if (plMode && plMode !== 'bgm') return;
     if (!musicOn || document.body.dataset.screen === 'to' || !$('#music-sheet').hidden) return;
-    if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => fadeTo(0.7)).catch(() => {}); }
+    if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => { if (!plMode || plMode === 'bgm') fadeTo(0.7); else bgmOff(); }).catch(() => {}); }
     else fadeTo(0.7);
   }
   function musicStop() { if (!bgm.paused) fadeTo(0, () => bgm.pause()); }
@@ -77,7 +77,7 @@
   });
   // 브라우저는 첫 클릭 전에는 소리를 막으므로, 첫 입력 때 시작한다
   document.addEventListener('pointerdown', (e) => {
-    if (bgm.paused && !e.target.closest('#music-btn')) musicPlay();
+    if (bgm.paused && !e.target.closest('#music-btn, .playlist')) musicPlay();
   }, { capture: true });
   syncMusicBtn();
 
@@ -86,7 +86,7 @@
     if (id === 'to' && !course) id = 'run';
     if (document.body.dataset.screen === 'to' && id !== 'to') stopRun();
     if (id !== 'rave' && plMode) plStop();
-    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; $('#rave-kicker').textContent = 'RAVE'; } $('#rave-title').textContent = result ? '도착했어요.' : '먼저 들어 봐요.'; renderPlaylist(); }
+    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; } $('#rave-title').textContent = result ? '도착했어요.' : '먼저 들어 봐요.'; renderPlaylist(); plPrefetch(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
@@ -565,52 +565,119 @@
     makeTicket();
   }
 
-  /* ---------- RAVE 플레이리스트: 배경 음악 + 테크노 10곡 ---------- */
+  /* ---------- RAVE 플레이리스트: 배경 음악 + 테크노 10곡 ----------
+   * 테크노는 미리 루프 오디오로 만들어 <audio>로 튼다. 그래야 모바일에서 화면을 꺼도 계속 나온다. */
   const BGM_INFO = { name: 'You Know Me', by: 'Jeremy Black' };
+  const plAudio = $('#pl-audio');
+  const plCache = {};          // 트랙 id → blob URL
+  let plLoading = null;
   function plNow() { return plMode || (bgm.paused ? null : 'bgm'); }
+  function plList() { return ['bgm'].concat(TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t) => t.id)); }
+  function plInfo(id) {
+    if (id === 'bgm') return { title: BGM_INFO.name, artist: BGM_INFO.by };
+    const t = TRACKS.find((x) => x.id === id);
+    return { title: t.name, artist: `RUN2RAVE · ${t.bpm} BPM` };
+  }
   function renderPlaylist() {
     const now = plNow();
     const row = (id, no, name, sub, bpm) => `
-      <li><button data-pl="${id}" aria-pressed="${now === id}" aria-label="${name} ${now === id ? '멈추기' : '재생'}">
+      <li><button data-pl="${id}" aria-pressed="${now === id}" aria-busy="${plLoading === id}" aria-label="${name} ${now === id ? '멈추기' : '재생'}">
         <span class="no">${no}</span>
         <span class="tt"><b>${name}</b><small>${sub}</small></span>
         <span class="bpm">${bpm}</span>
         <i class="pl-ic" aria-hidden="true"></i>
       </button></li>`;
-    const items = [row('bgm', '00', BGM_INFO.name, `BGM · ${BGM_INFO.by}`, '')].concat(
-      TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t, i) => {
-        const c = COURSES.find((x) => DEFAULT_TRACK[x.id] === t.id);
-        return row(t.id, String(i + 1).padStart(2, '0'), t.name, `${t.mood}${c ? ' · ' + c.name : ''}`, `${t.bpm}<em>BPM</em>`);
-      }));
+    const items = plList().map((id, i) => {
+      if (id === 'bgm') return row('bgm', '00', BGM_INFO.name, `BGM · ${BGM_INFO.by}`, '');
+      const t = TRACKS.find((x) => x.id === id), c = COURSES.find((x) => DEFAULT_TRACK[x.id] === id);
+      return row(id, String(i).padStart(2, '0'), t.name, `${t.mood}${c ? ' · ' + c.name : ''}`, `${t.bpm}<em>BPM</em>`);
+    });
     $('#playlist').innerHTML = items.join('');
     $('#pl-count').textContent = `${TRACKS.length + 1}곡`;
   }
+  function bgmOff() { clearInterval(fadeTimer); bgm.pause(); }
   function plStop() {
-    if (plMode && plMode !== 'bgm' && plMode !== 'off') { engine.stop(); engine.pause(); }
-    plMode = null;
+    plAudio.pause();
+    plMode = null; plLoading = null;
     musicPlay();
+  }
+  function mediaSession(id) {
+    if (!('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    if (!id) { ms.playbackState = 'paused'; return; }
+    const i = plInfo(id);
+    try {
+      ms.metadata = new MediaMetadata({ title: i.title, artist: i.artist, album: 'RUN2RAVE',
+        artwork: [{ src: 'assets/svg/brand/symbol.svg', sizes: '512x512', type: 'image/svg+xml' }] });
+    } catch (err) { /* 미지원 */ }
+    ms.playbackState = 'playing';
+  }
+  async function plPlay(id) {
+    if (id === 'bgm') {
+      plAudio.pause();
+      plMode = 'bgm'; plLoading = null;
+      bgm.volume = 0.7;
+      bgm.play().catch(() => {});
+      mediaSession('bgm');
+      return renderPlaylist();
+    }
+    bgmOff();                                   // 테크노를 틀면 배경 음악은 바로 끈다
+    plAudio.pause();
+    plMode = id;
+    if (!plCache[id]) {
+      plLoading = id; renderPlaylist();
+      await plMake(id);
+      if (plMode !== id) return;                // 만드는 사이 다른 곡을 골랐다
+      plLoading = null;
+    }
+    plAudio.src = plCache[id];
+    plAudio.play().catch(() => {});
+    mediaSession(id);
+    renderPlaylist();
+  }
+  /* 곡 오디오 만들기 (같은 곡을 두 번 만들지 않는다) */
+  const plJobs = {};
+  function plMake(id) {
+    if (!plJobs[id]) {
+      const t = TRACKS.find((x) => x.id === id);
+      plJobs[id] = BeatEngine.renderLoop(t, t.bpm, 4).then((blob) => { plCache[id] = URL.createObjectURL(blob); });
+    }
+    return plJobs[id];
+  }
+  // RAVE 화면을 열면 쉬는 동안 위에서부터 차례로 미리 만들어 둔다
+  let plWarm = false;
+  async function plPrefetch() {
+    if (plWarm || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
+    plWarm = true;
+    for (const id of plList().slice(1)) {
+      await new Promise((r) => (window.requestIdleCallback || setTimeout)(r));
+      await plMake(id);
+    }
+  }
+  function plPause() {
+    const now = plNow();
+    if (now === 'bgm') bgmOff(); else plAudio.pause();
+    plMode = 'off'; plLoading = null;
+    mediaSession(null);
+    renderPlaylist();
+  }
+  function plSkip(d) {
+    const list = plList(), cur = list.indexOf(plNow() || 'bgm');
+    plPlay(list[(cur + d + list.length) % list.length]);
   }
   $('#playlist').addEventListener('click', (e) => {
     const b = e.target.closest('[data-pl]');
     if (!b) return;
     e.stopPropagation();
-    const id = b.dataset.pl;
-    if (plNow() === id) {                       // 같은 곡 → 멈춤
-      if (id === 'bgm') musicStop(); else { engine.stop(); engine.pause(); }
-      plMode = 'off';
-    } else if (id === 'bgm') {
-      engine.stop(); engine.pause();
-      plMode = 'bgm';
-      if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => fadeTo(0.7)).catch(() => {}); } else fadeTo(0.7);
-    } else {
-      musicStop();
-      plMode = id;
-      const t = TRACKS.find((x) => x.id === id);
-      engine.unlock();
-      engine.start(t.bpm, t, { preview: true });
-    }
-    renderPlaylist();
+    if (plNow() === b.dataset.pl) plPause(); else plPlay(b.dataset.pl);
   });
+  if ('mediaSession' in navigator) {
+    const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (err) { /* 미지원 */ } };
+    set('play', () => { const id = plMode && plMode !== 'off' ? plMode : 'bgm'; plPlay(id); });
+    set('pause', plPause);
+    set('nexttrack', () => plSkip(1));
+    set('previoustrack', () => plSkip(-1));
+  }
   bgm.addEventListener('play', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
   bgm.addEventListener('pause', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
 

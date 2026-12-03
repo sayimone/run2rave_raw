@@ -275,7 +275,8 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .rave-actions { display: flex; gap: 8px; }
 .rave-actions .btn { flex: 1; }
 #rave.empty :is(.result, .name-input, #ticket, .rave-actions) { display: none; }
-#rave.empty h2 { margin-bottom: 18px; }
+#rave.empty :is(.kicker, .venue-art) { display: none; }
+#rave.empty h2 { margin-top: 0; margin-bottom: 18px; }
 .playlist { margin-top: 22px; background: var(--black); color: var(--white); border-radius: 24px; padding: 16px 12px 10px; }
 .pl-head { display: flex; align-items: baseline; padding: 0 8px 8px; border-bottom: 1px solid #2a2a2a; margin-bottom: 4px; }
 .pl-head b { font-family: var(--cond); font-weight: 800; font-size: 16px; }
@@ -292,6 +293,9 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .pl button[aria-pressed="true"] :is(.no, .bpm, .tt b) { color: var(--accent); }
 .pl-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
 .pl-ic::before { content: ''; position: absolute; left: 11px; top: 8px; border-left: 9px solid currentColor; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pl button[aria-busy="true"] .pl-ic { border-color: var(--accent) transparent var(--accent) var(--accent); animation: spin .8s linear infinite; }
+.pl button[aria-busy="true"] .pl-ic::before { display: none; }
 .pl button[aria-pressed="true"] .pl-ic { background: var(--accent); border-color: var(--accent); color: var(--black); }
 .pl button[aria-pressed="true"] .pl-ic::before { left: 9px; top: 8px; width: 3px; height: 10px; border: 0; border-left: 3px solid currentColor; border-right: 3px solid currentColor; }
 
