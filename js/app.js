@@ -262,6 +262,7 @@
     $('#to').dataset.course = c.id;
     $('#ready-name').textContent = `${c.level} · ${c.name}`;
     $('#ready-track').textContent = `♪ ${music().track.name} · ${music().bpm} BPM`;
+    $('#bpm-now').textContent = music().bpm;
     $('#paused').hidden = true;
     setupMap();
     $('#elev-bg').setAttribute('d', elevArea(c, 1000, 60));
@@ -552,6 +553,7 @@
     run.paused = true;
     engine.pause();
     $('#paused').hidden = false;
+    syncPlayBtn();
   }
   function resumeRun() {
     if (!run || !run.paused) return;
@@ -563,18 +565,33 @@
       if (n > 0) { $('#count').textContent = n; return; }
       clearInterval(tick);
       $('#count').textContent = '';
-      engine.resume().then(() => { if (run) { run.paused = false; run.last = performance.now(); } });
+      engine.resume().then(() => { if (run) { run.paused = false; run.last = performance.now(); } syncPlayBtn(); });
     }, 450);
   }
-  $('#pause-btn').addEventListener('click', (e) => { e.stopPropagation(); pauseRun(); });
-  $('#resume-btn').addEventListener('click', (e) => { e.stopPropagation(); resumeRun(); });
-  $('#restart-btn').addEventListener('click', (e) => { e.stopPropagation(); engine.resume(); prepareRun(); });
+  // 오른쪽 아래 버튼: 달리는 중엔 일시정지, 멈췄을 땐 재생
+  function syncPlayBtn() {
+    const p = !!(run && run.paused);
+    $('#pause-btn').classList.toggle('paused', p);
+    $('#pause-btn').setAttribute('aria-label', p ? '재생' : '일시정지');
+  }
+  $('#pause-btn').addEventListener('click', (e) => { e.stopPropagation(); run && run.paused ? resumeRun() : pauseRun(); });
+
+  // 왼쪽 아래 BPM 조절: 2씩, 110~150. 음악 템포와 기준 속도가 같이 바뀐다
+  function setBpm(d) {
+    const m = music();
+    m.bpm = Math.max(110, Math.min(150, m.bpm + d));
+    $('#bpm-now').textContent = m.bpm;
+    $('#ready-track').textContent = `♪ ${m.track.name} · ${m.bpm} BPM`;
+    if (run && !run.done) { run.base = baseKmh(course, m.bpm); if (!$('#ready').hidden) return; engine.setTempo(m.bpm); }
+  }
+  $('#bpm-down').addEventListener('click', (e) => { e.stopPropagation(); setBpm(-2); });
+  $('#bpm-up').addEventListener('click', (e) => { e.stopPropagation(); setBpm(2); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRun(); });
 
   /* ---------- 입력: 화면 누르기/떼기, Space 누르기/떼기 ---------- */
   $('#start-btn').addEventListener('click', (e) => { e.stopPropagation(); startRun(); });
   $('#to').addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.overlay, .nav, .pause-btn')) return;
+    if (e.target.closest('.overlay, .nav, .ctl')) return;
     e.preventDefault();
     press();
   });

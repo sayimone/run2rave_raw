@@ -85,6 +85,15 @@ class BeatEngine {
     return this.ctx.resume();
   }
 
+  /* 연주 중에 템포 바꾸기: 다음에 칠 16분음표 자리는 그대로 두고, 그 뒤부터 새 간격으로 */
+  setTempo(bpm) {
+    if (!this.ctx || !this.interval) return;
+    const next = this.startTime + this.nextStep * this.interval / 4;
+    this.interval = 60 / bpm;
+    this.startTime = next - this.nextStep * this.interval / 4;
+    this.delay.delayTime.setTargetAtTime(this.interval * 0.75, this.now(), 0.05);
+  }
+
   beatTime(i) { return this.startTime + i * this.interval; }
 
   _on(layer, bar) {
