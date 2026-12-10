@@ -33,6 +33,24 @@
   // 코스 사진 미리 불러오기
   setTimeout(() => Object.values(PHOTOS).filter(Boolean).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
 
+  /* ---------- 시작 모션 (세션마다 한 번, 탭하거나 SKIP하면 건너뜀) ---------- */
+  (() => {
+    const intro = $('#intro');
+    let seen = false;
+    try { seen = sessionStorage.getItem('r2r-intro') === '1'; } catch (e) { /* 무시 */ }
+    if (seen || reduceMotion || params.has('screen') || params.has('nointro')) { intro.remove(); return; }
+    try { sessionStorage.setItem('r2r-intro', '1'); } catch (e) { /* 무시 */ }
+    document.body.classList.add('intro-on');
+    const end = () => {
+      if (!intro.isConnected) return;
+      intro.classList.add('out');
+      document.body.classList.remove('intro-on');
+      setTimeout(() => intro.remove(), 450);
+    };
+    intro.addEventListener('pointerdown', (e) => { e.stopPropagation(); end(); });
+    setTimeout(end, 3600);
+  })();
+
   /* 데스크톱에서는 폰 프레임이 화면에 들어오도록 축소 */
   function fitDevice() {
     const s = window.innerWidth >= 700 ? Math.min(1, (window.innerHeight - 40) / 868, (window.innerWidth - 40) / 414) : 1;
