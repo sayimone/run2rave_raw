@@ -45,7 +45,7 @@ const Route = (() => {
     const pat = el('pattern', { id: 'grid', width: 58, height: 58, patternUnits: 'userSpaceOnUse' }, defs);
     el('path', { d: 'M58 0H0V58', fill: 'none', stroke: '#1d1d1d', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, pat);
     el('rect', { x: b.x - pad, y: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, fill: 'url(#grid)' }, cam);
-    const sc = typeof Scenery !== 'undefined' ? Scenery.draw(cam, r, course) : null;   // 건물·한강·산·나무 (js/scenery.js)
+    const sc = typeof Scenery !== 'undefined' ? Scenery.draw(cam, r, course, u) : null;   // 건물·한강·산·나무 (js/scenery.js)
     el('path', { d: r.d, class: 'route-glow', 'stroke-width': 30 * u }, cam);
     el('path', { d: r.d, class: 'route-bg', 'stroke-width': 16 * u }, cam);
     if (sc && sc.ticks) el('path', { d: sc.ticks, class: 'route-tick', 'stroke-width': 2 * u }, cam);
@@ -63,8 +63,9 @@ const Route = (() => {
     });
     // 도착 베뉴
     const e = r.pts[r.pts.length - 1];
-    el('rect', { x: e.x - 30 * u, y: e.y - 16 * u, width: 60 * u, height: 32 * u, rx: 6 * u, class: 'mk-venue' }, cam);
-    label(cam, e.x, e.y + 6 * u, 'R2R', u, 'mk-venue-t', 18);
+    if (sc && sc.pois) cam.appendChild(sc.pois);   // 시설 표시는 길 위에
+    el('circle', { cx: e.x, cy: e.y, r: 22 * u, class: 'mk-venue' }, cam);
+    el('use', { href: '#r2r-symbol', x: e.x - 13 * u, y: e.y - 11 * u, width: 26 * u, height: 22 * u, class: 'mk-venue-s' }, cam);
     label(cam, e.x, e.y + 36 * u, course.venue.name, u, 'mk-label');
 
     // 미니맵

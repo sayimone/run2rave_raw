@@ -108,7 +108,7 @@
     if (id === 'to' && !course) id = 'run';
     if (document.body.dataset.screen === 'to' && id !== 'to') stopRun();
     if (id !== 'rave' && plMode) plStop();
-    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; } if (!result) $('#rave-title').textContent = '먼저 들어 봐요.'; renderPlaylist(); }
+    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) $('#rave').dataset.venue = '';  renderPlaylist(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
@@ -211,7 +211,7 @@
 
   /* ---------- 게임 속도: 실제 러닝 속도의 몇 배로 달릴지 ----------
    * ×1이면 실제 거리를 실제 시간만큼 달린다(1.8km면 10분 넘게). 숫자가 클수록 짧게 끝난다. */
-  const SPEEDS = [1, 1.5, 3, 5, 10, 20];
+  const SPEEDS = [5, 10, 20];
   let speedMul = 5;
   try { const v = Number(localStorage.getItem('r2r-speed')); if (SPEEDS.includes(v)) speedMul = v; } catch (e) { /* 저장소 없음 */ }
   const realSec = (c = course) => c.distanceKm / baseKmh(c, music(c).bpm) * 3600;   // 기준 속도로 실제로 달리면 걸리는 시간(초)
@@ -223,9 +223,7 @@
   function renderSpeed() {
     $('#speed-opts').innerHTML = SPEEDS.map((v) => `<button role="radio" data-speed="${v}" aria-checked="${v === speedMul}">×${v}</button>`).join('');
     const game = realSec() / speedMul / FAST;
-    $('#speed-note').innerHTML = speedMul === 1
-      ? `실제 러닝 속도 그대로예요! · 약 <b>${clock(game)}</b>`
-      : `이 속도는 실제 러닝 속도의 <b>${speedMul}배</b>예요! · 약 <b>${clock(game)}</b>`;
+    $('#speed-note').innerHTML = `실제 러닝 속도의 <b>${speedMul}배</b> · 약 <b>${clock(game)}</b>`;
     $('#hud-mul').textContent = `×${speedMul}`;
   }
   $('#speed-opts').addEventListener('click', (e) => {
@@ -337,7 +335,7 @@
     const c = course;
     $('#to').dataset.course = c.id;
     $('#ready-name').textContent = `${c.level} · ${c.name}`;
-    $('#ready-track').textContent = `♪ ${music().track.name} · ${music().bpm} BPM`;
+    $('#ready-track').textContent = `${c.from} → ${c.to} · ${c.distanceKm.toFixed(1)}KM`;
     $('#bpm-now').textContent = music().bpm;
     $('#paused').hidden = true;
     renderSpeed();
@@ -465,7 +463,7 @@
     }
     const hc = $('#hud-combo');
     hc.hidden = run.combo < 2;
-    hc.innerHTML = `<b>${run.combo}</b>COMBO`;
+    hc.innerHTML = `${run.combo} <small>COMBO</small>`;
     hc.classList.remove('pop'); void hc.offsetWidth; hc.classList.add('pop');
     showJudge(label, k);
   }
@@ -652,27 +650,23 @@
   function showResult() {
     const v = result.course.venue;
     $('#rave').dataset.venue = v.style;
-    $('#rave-kicker').textContent = v.name;
-    $('#rave-title').textContent = { S: '완벽한 입장!', A: '멋지게 도착!', B: '도착했어요.', C: '어쨌든 도착!', D: '완주가 곧 입장권.' }[result.grade];
     $('#res-grade').textContent = result.grade;
     $('#res-grade').dataset.g = result.grade;
-    countUp($('#res-kmh'), result.avgKmh, 1);
+    $('#res-course').innerHTML = `<span>${result.course.level}</span>${result.course.name}`;
     countUp($('#res-acc'), result.acc, 0, '%');
     const c = result.count;
     $('#res-detail').innerHTML = [
+      ['평균 속도', `${result.avgKmh.toFixed(1)}<small>KM/H</small>`],
       ['거리', `${result.course.distanceKm.toFixed(1)}<small>KM</small>`],
       ['페이스', `${result.pace}<small>/KM</small>`],
       ['실제 기록', clockShort(result.realSec)],
       ['최대 콤보', `${result.maxCombo}`],
       ['PERFECT · GOOD', `${c.perfect} · ${c.good}`],
       ['MISS · BREAK', `${c.miss} · ${c.break}`],
-      ['게임 속도', `×${result.mul}<small> · ${clockShort(result.playSec)}</small>`],
-      ['음악', `${result.track}<small> · ${result.bpm}</small>`]
+      ['게임 속도', `×${result.mul}<small> · ${clockShort(result.playSec)}</small>`]
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     confetti();
-    $('#venue-art').innerHTML = venueArt(v.style);
     requestAnimationFrame(syncNavBg);
-    hydrateFigs($('#venue-art'));
     makeTicket();
   }
 
@@ -842,16 +836,6 @@
   bgm.addEventListener('play', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
   bgm.addEventListener('pause', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
 
-  function venueArt(id) {
-    let lines = '';
-    if (id === 'loop') lines = [1, 2, 3, 4].map((k) => `<circle class="va va${k}" cx="300" cy="300" r="${k * 70}"/>`).join('');
-    else if (id === 'ripple') lines = [0, 1, 2, 3, 4].map((k) => `<path class="va va${k}" d="M-50 ${200 + k * 70} q50 -40 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0"/>`).join('');
-    else lines = `<polyline class="va va1" points="-20,420 60,260 140,400 220,180 300,380 380,220 460,400 540,280 620,420"/>`;
-    return `<svg class="va-bg" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice">${lines}</svg>
-      <svg class="vf vf1" data-fig="fig-jump"></svg>
-      <svg class="vf vf2" data-fig="fig-dance"></svg>`;
-  }
-
   function ticketNo() {
     let n = Math.floor(Math.random() * 900) + 100;
     try {
@@ -919,7 +903,6 @@
     const m = music();
     m.bpm = Math.max(110, Math.min(150, m.bpm + d));
     $('#bpm-now').textContent = m.bpm;
-    $('#ready-track').textContent = `♪ ${m.track.name} · ${m.bpm} BPM`;
     if (!$('#ready').hidden) renderSpeed();
     if (run && !run.done) { run.base = baseKmh(course, m.bpm); if (!$('#ready').hidden) return; engine.setTempo(m.bpm); }
   }

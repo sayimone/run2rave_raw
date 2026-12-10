@@ -18,14 +18,13 @@ function drawTicket(canvas, d) {
   // 바탕
   roundRect(c, 0, 0, W, H, 36); c.fillStyle = '#0A0A0A'; c.fill();
 
-  // 왼쪽 스텁: 약칭형 로고와 입장 번호
+  // 왼쪽 스텁: 심볼과 입장 번호
   c.save(); roundRect(c, 0, 0, 300, H, 36); c.clip();
   c.fillStyle = '#EBFF50'; c.fillRect(0, 0, 300, H); c.restore();
-  drawLogo(c, 'r2r-short', 36, 52, 72, '#0A0A0A');
+  drawLogo(c, 'r2r-symbol', 40, 52, 150, '#0A0A0A');   // 약칭형(R2R) 대신 심볼 하나
   c.fillStyle = '#0A0A0A';
   c.font = `800 92px ${DISPLAY}`;
-  c.fillText(d.no, 32, 300);
-  drawLogo(c, 'r2r-symbol', 36, 352, 84, '#0A0A0A');
+  c.fillText(d.no, 32, 410);
   // 절취선
   c.strokeStyle = '#0A0A0A'; c.setLineDash([10, 10]); c.lineWidth = 3;
   c.beginPath(); c.moveTo(300, 20); c.lineTo(300, H - 20); c.stroke();

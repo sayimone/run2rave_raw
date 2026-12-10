@@ -1,17 +1,17 @@
-/* 달리는 화면 지도의 배경: 코스 주변을 그럴듯하게 채운다 (도시 블록 · 한강 · 하천 · 호수 · 산 등고선 · 나무 · 철길)
+/* 달리는 화면 지도의 배경: 도시 블록 · 한강 · 하천 · 호수 · 산·공원(면) + 코스 주변 실제 시설(js/pois.js)
  * 실제 지도 타일 없이 그린다. 한강은 서울 구 경계(js/seoul.js)에서 뽑은 선을 실제 위치에 놓고,
  * 산 꼭대기·호수는 아래 좌표로 실제 위치에 둔다. 건물·나무는 코스마다 같은 모양이 나오도록 시드 난수로 흩뿌린다.
  * 요소 수가 많아서 같은 색은 path 하나에 모아 그린다(휴대폰에서도 지도 이동이 부드럽게). */
 const Scenery = (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  // 코스별 풍경. city: 건물 블록, han: 한강, stream: 코스 옆 하천, lake: 호수, peaks: 산(꼭대기 좌표·반지름 m), park: 공원(나무), rail: 철길
+  // 코스별 풍경. city: 건물 블록, han: 한강, stream: 코스 옆 하천, lakes·loopLake: 호수, peaks: 산(숲 면), park: 공원(숲 면)
   const SCENE = {
-    easy:      { city: true, rail: true, trees: 'side' },
+    easy:      { city: true },
     cheonggye: { city: true, stream: 'right' },
     seokchon:  { city: true, loopLake: 22 },   // 호수 둘레를 도는 코스: 길 안쪽을 호수로 채운다
-    normal:    { city: true, han: true, trees: 'side' },
-    yeouido:   { city: true, han: true, trees: 'side' },
-    yangjae:   { city: true, stream: 'left', trees: 'side' },
+    normal:    { city: true, han: true },
+    yeouido:   { city: true, han: true },
+    yangjae:   { city: true, stream: 'left' },
     olympic:   { city: true, park: [37.5208, 127.1214, 720], lakes: [[37.5187, 127.1196, 120, 70]] },
     hard:      { city: true, peaks: [[37.5512, 126.9882, 900]] },
     inwang:    { city: true, peaks: [[37.5850, 126.9578, 1350]] },
@@ -85,7 +85,7 @@ const Scenery = (() => {
     return chaikin(pts, 3);
   }
 
-  function draw(cam, r, course) {
+  function draw(cam, r, course, u = 1) {
     const S = SCENE[course.id] || { city: true };
     const rand = rng(course.id);
     const b = r.bbox, pad = 650;
@@ -129,18 +129,11 @@ const Scenery = (() => {
       el('path', { d: dPath(stream), class: 'sc-ripple', 'stroke-dasharray': '18 34' }, g);
     }
 
-    // ----- 산: 등고선 -----
+    // ----- 산: 숲 면 하나로 (등고선·나무 없이 단순하게) -----
     const peaks = (S.peaks || []).map(([la, lo, R]) => { const c = r.proj(la, lo); return { x: c.x, y: c.y, R }; });
-    peaks.forEach((P) => {
-      const steps = Math.round(P.R / 70);
-      const base = blob(0, 0, 1, 0.82, rand, 0.22, 64);
-      for (let k = steps; k >= 1; k--) {
-        const s = k / steps, rot = rand() * .3;
-        const pts = base.map((q) => ({ x: P.x + (q.x * Math.cos(rot) - q.y * Math.sin(rot)) * P.R * s, y: P.y + (q.x * Math.sin(rot) + q.y * Math.cos(rot)) * P.R * s }));
-        el('path', { d: dPath(pts, true), class: k === 1 ? 'sc-peak' : `sc-contour${k % 5 === 0 ? ' major' : ''}` }, g);
-      }
-    });
+    peaks.forEach((P) => el('path', { d: dPath(blob(P.x, P.y, P.R * 1.05, P.R * .86, rand, .16, 64), true), class: 'sc-green' }, g));
     const parkC = S.park ? (() => { const c = r.proj(S.park[0], S.park[1]); return { x: c.x, y: c.y, R: S.park[2] }; })() : null;
+    if (parkC) el('path', { d: dPath(blob(parkC.x, parkC.y, parkC.R, parkC.R * .9, rand, .12), true), class: 'sc-green' }, g);
 
     // 어디가 땅인지 (물 위나 길 위에는 건물·나무를 두지 않는다)
     const isWater = (x, y, m = 0) => (han && lineDist(x, y, han) < HAN_W / 2 + 30 + m) || lakes.some((L) => L.poly ? inPoly(x, y, L.poly) : inBlob(x, y, L.x, L.y, L.rx * 1.12 + m, L.ry * 1.12 + m));
@@ -171,39 +164,6 @@ const Scenery = (() => {
       shades.forEach((d, i) => d && el('path', { d, class: `sc-bld sc-bld${i}` }, g));
     }
 
-    // ----- 나무 (산·공원은 빽빽하게, 강변·숲길은 길 옆 줄지어) -----
-    const trees = ['', ''];
-    const dot = (x, y, rr, k) => { trees[k] += `M${(x - rr).toFixed(0)} ${y.toFixed(0)}a${rr.toFixed(0)} ${rr.toFixed(0)} 0 1 0 ${(rr * 2).toFixed(0)} 0a${rr.toFixed(0)} ${rr.toFixed(0)} 0 1 0 ${(-rr * 2).toFixed(0)} 0`; };
-    if (peaks.length || parkC) {
-      const T = 34;
-      for (let y = Y0; y < Y1; y += T) for (let x = X0; x < X1; x += T) {
-        const px = x + rand() * T, py = y + rand() * T;
-        if (!isGreen(px, py) || isWater(px, py) || lineDist(px, py, route) < 20) continue;
-        dot(px, py, 7 + rand() * 9, rand() < .5 ? 0 : 1);
-      }
-    }
-    if (S.trees === 'side' || S.rail) {
-      for (const side of [-1, 1]) {
-        const line = offset(route, side * (S.rail && side === 1 ? 46 : 30));
-        for (let i = 1; i < line.length; i++) {
-          const a = line[i - 1], c = line[i], L = Math.hypot(c.x - a.x, c.y - a.y);
-          for (let d = rand() * 22; d < L; d += 18 + rand() * 12) {
-            const x = a.x + (c.x - a.x) * d / L + (rand() - .5) * 8, y = a.y + (c.y - a.y) * d / L + (rand() - .5) * 8;
-            if (isWater(x, y)) continue;
-            dot(x, y, 6 + rand() * 5, rand() < .5 ? 0 : 1);
-          }
-        }
-      }
-    }
-    trees.forEach((d, i) => d && el('path', { d, class: `sc-tree sc-tree${i}` }, g));
-
-    // ----- 철길 (경춘선숲길: 옛 철로가 길 옆에 남아 있다) -----
-    if (S.rail) {
-      const mid = offset(route, 18);
-      el('path', { d: dPath(mid), class: 'sc-tie', 'stroke-width': 9, 'stroke-dasharray': '2.2 4.6' }, g);
-      [-2.6, 2.6].forEach((o) => el('path', { d: dPath(offset(mid, o)), class: 'sc-rail' }, g));
-    }
-
     // ----- 다리: 이름에 '대교'가 있는 체크포인트에서 강을 가로지른다 -----
     if (han) course.checkpoints.filter((cp) => /대교/.test(cp.name)).forEach((cp) => {
       const p = Route.at(r, cp.at);
@@ -219,8 +179,26 @@ const Scenery = (() => {
       const q = Route.at(r, m / r.total), L = Math.hypot(q.dx, q.dy) || 1, nx = -q.dy / L, ny = q.dx / L, k = m % 500 === 0 ? 15 : 9;
       ticks += `M${(q.x - nx * k).toFixed(1)} ${(q.y - ny * k).toFixed(1)}L${(q.x + nx * k).toFixed(1)} ${(q.y + ny * k).toFixed(1)}`;
     }
-    return { ticks };
+    // ----- 코스 주변 실제 시설 (OpenStreetMap) -----
+    const pois = (typeof POIS !== 'undefined' && POIS[course.id]) || [];
+    const pg = el('g', { class: 'sc-pois' });
+    pois.forEach(([la, lo, type, name]) => {
+      const p = r.proj(la, lo), k = POI_LOOK[type] || POI_LOOK.attraction;
+      const m = el('g', { class: `poi poi-${k.c}`, transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${u})` }, pg);
+      el('circle', { r: 11 }, m);
+      const t = el('text', { y: 4, 'text-anchor': 'middle', class: 'poi-g' }, m); t.textContent = k.g;
+      const label = type === 'station' ? `${name}역` : name || (type === 'toilets' || type === 'drinking_water' ? k.n : '');
+      if (label) { const l = el('text', { x: 15, y: 4, class: 'poi-l' }, m); l.textContent = label; }
+    });
+    return { ticks, pois: pg };
   }
+
+  // 시설 표시: 글자 하나 배지 (g) + 색 묶음 (c)
+  const POI_LOOK = {
+    toilets: { g: 'WC', c: 'blue', n: '화장실' }, drinking_water: { g: '물', c: 'blue', n: '음수대' },
+    convenience: { g: '편', c: 'white' }, station: { g: 'M', c: 'white' }, fitness_station: { g: '운', c: 'white' },
+    viewpoint: { g: '★', c: 'lime' }, historic: { g: '★', c: 'lime' }, attraction: { g: '★', c: 'lime' }, museum: { g: '★', c: 'lime' }
+  };
 
   return { draw, SCENE };
 })();
