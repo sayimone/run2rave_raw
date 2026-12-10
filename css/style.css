@@ -646,3 +646,26 @@ body.intro-on .home-sticker, body.intro-on .home-word { animation: none; }
 @media (max-height: 800px) and (max-width: 699px) { .home-sticker { display: none; } }
 #home .home-sticker { position: relative; display: block; align-self: flex-end; top: auto !important; bottom: auto !important; right: auto !important; width: 118px !important; flex: none; margin: 22px 4px 0 0; transform: rotate(-10deg); }
 @media (max-height: 800px) and (max-width: 699px) { #home .home-sticker { display: block; } }
+
+/* ---------- 홈 카드 색 바꾸기 ---------- */
+.home-card { background: var(--hc-bg, var(--black)); color: var(--hc-fg, var(--white)); transition: background .25s, color .25s; }
+.home-card .hc-head b, .home-card #hc-end { color: var(--c); fill: var(--c); }
+.home-card #hc-start { fill: var(--hc-fg, var(--white)); }
+.home-card .hc-head i { border-color: currentColor; color: inherit; opacity: .7; }
+.home-card .hc-stats { border-top-color: color-mix(in srgb, currentColor 22%, transparent); }
+.home-card .hc-stats small { color: inherit; opacity: .6; }
+.hc-route.draw path { animation-duration: .9s; }
+.hc-route.draw #hc-end { animation-delay: .85s; }
+
+/* ---------- PC 배경: 사진 없는 코스는 경로 그래픽 ---------- */
+.desk-art, .desk-art-name { display: none; }
+@media (min-width: 700px) {
+  .desk-art { display: block; position: absolute; inset: 8vh 4vw; width: 92vw; height: 84vh; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  .desk-art path { fill: none; stroke: var(--lime); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .desk-art-name { display: block; position: absolute; right: 3.5vw; bottom: 5vh; color: var(--white); font-weight: 900; font-size: clamp(28px, 3.4vw, 54px); letter-spacing: -.02em; opacity: 0; transition: opacity .5s; }
+  .desk-art-name b { display: block; font-family: var(--cond); font-size: .4em; color: var(--lime); margin-bottom: .2em; }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.no-photo { background: var(--black); }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.no-photo :is(.desk-art, .desk-art-name) { opacity: 1; }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.no-photo .desk-sticker { opacity: 1; }
+  .desk.no-photo .desk-sticker { color: var(--lime); --star: var(--black); }
+}

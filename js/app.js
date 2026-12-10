@@ -25,7 +25,7 @@
   }
   hydrateFigs();
   // 사진 출처 (소개 화면 크레딧)
-  $('#photo-credits').innerHTML = COURSES.filter((c) => PHOTOS[c.id]).map((c) => { const p = PHOTOS[c.id]; return `<li><a href="${p.page}" target="_blank" rel="noopener">${c.name}</a> 사진: ${p.credit}, ${p.license}, Wikimedia Commons</li>`; }).join('');
+  $('#photo-credits').innerHTML = COURSES.filter((c) => (PHOTO_SETS[c.id] || []).length).map((c) => `<li>${c.name} 사진: ${PHOTO_SETS[c.id].map((p) => `<a href="${p.page}" target="_blank" rel="noopener">${p.credit}</a> (${p.license})`).join(', ')} · Wikimedia Commons</li>`).join('');
   // 소개 화면: 코스 10곳과 곡 10개 (데이터에서 바로 채운다)
   $('#about-courses').innerHTML = COURSES.map((c) => `<button data-about-course="${c.id}" style="--c:${c.color}"><span>${c.level}</span><b>${c.name}</b><small>${c.distanceKm.toFixed(1)}KM · +${c.elevation.gain}M</small><em>${c.venue.name}</em></button>`).join('');
   $('#about-tracks').innerHTML = TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t) => `<li><b>${t.name}</b><span>${t.mood}</span><em>${t.bpm}</em></li>`).join('');
@@ -287,6 +287,11 @@
     document.documentElement.style.setProperty('--accent', course.color);
     // 코스를 고르면 PC 화면에서 폰 바깥 배경이 그 장소의 풍경으로 바뀐다
     PhotoSwap.show(course.id);
+    // 사진이 없는 코스는 PC 배경에 코스 경로를 크게 그린다
+    const r = Route.make(course.route), b = r.bbox, m = Math.max(b.w, b.h) * 0.12;
+    $('#desk-art').setAttribute('viewBox', `${b.x - m} ${b.y - m} ${b.w + m * 2} ${b.h + m * 2}`);
+    $('#desk-art-path').setAttribute('d', r.d);
+    $('#desk-art-name').innerHTML = `<b>${course.level.split(' ')[0]}</b>${course.name}`;
     // PC 배경의 스티커 포즈는 난이도마다 하나 (쉬움 달리기 · 중간 점프 · 어려움 리프)
     const stk = $('#desk-sticker'), pose = { easy: 'fig-run', normal: 'fig-jump', hard: 'fig-dance' }[course.tier];
     if (stk.dataset.fig !== pose) { stk.dataset.fig = pose; stk.innerHTML = ''; hydrateFigs($('#desk')); }
@@ -942,7 +947,12 @@
 
   if (params.has('debug')) window.R2R = { engine, note: (i) => note(i), get map() { return map; }, get run() { return run; }, get course() { return course; } };
 
-  /* 홈 카드: 코스 10곳의 실제 경로를 하나씩 그려 보여 준다 */
+  /* 홈 카드: 코스 10곳의 실제 경로를 빠르게 넘기며 그린다. 넘길 때마다 카드 색도 바뀐다 [바탕, 경로, 글자] */
+  const HC_LOOKS = [
+    ['var(--black)', 'var(--lime)', 'var(--white)'], ['var(--blue)', 'var(--lime)', 'var(--white)'],
+    ['var(--pink)', 'var(--black)', 'var(--black)'], ['var(--black)', 'var(--pink)', 'var(--white)'],
+    ['var(--green)', 'var(--black)', 'var(--black)'], ['var(--white)', 'var(--blue)', 'var(--black)']
+  ];
   function homeCard() {
     let i = 0;
     const show = () => {
@@ -958,12 +968,13 @@
       $('#hc-tier').textContent = c.tier.toUpperCase();
       $('#hc-km').textContent = `${c.distanceKm.toFixed(1)} km`;
       $('#hc-up').textContent = `+${c.elevation.gain} m`;
-      $('#home-card').style.setProperty('--c', c.tier === 'easy' ? 'var(--lime)' : c.color);
+      const look = HC_LOOKS[i % HC_LOOKS.length], card = $('#home-card');
+      card.style.setProperty('--hc-bg', look[0]); card.style.setProperty('--c', look[1]); card.style.setProperty('--hc-fg', look[2]);
       sv.classList.remove('draw'); void sv.getBoundingClientRect(); sv.classList.add('draw');
       i++;
     };
     show();
-    setInterval(() => { if (document.body.dataset.screen === 'home' && !document.hidden) show(); }, 3600);
+    setInterval(() => { if (document.body.dataset.screen === 'home' && !document.hidden) show(); }, 1700);
   }
   homeCard();
 

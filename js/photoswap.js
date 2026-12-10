@@ -1,6 +1,4 @@
-/* PC(가로 화면) 배경 사진 바꾸기 — 「바꿔요」를 누르면 같은 장소의 다른 사진으로.
- * 사진은 Wikimedia Commons API(origin=* 로 CORS 허용)에서 실시간으로 찾고, 작가·라이선스를 함께 표시한다.
- */
+/* PC(가로 화면) 배경 사진 바꾸기 — 「바꿔요」를 누르면 같은 장소의 다른 사진으로 (js/photos.js의 PHOTO_SETS) */
 const PhotoSwap = (() => {
   const API = 'https://commons.wikimedia.org/w/api.php';
   const SKIP = /\b(maps?|logo|aerial|drone|satellite|diagram|floor ?plan|location|seal|emblem|signboard|poster|ticket|menu|panorama)\b|bird'?s.eye|from above|\b1[89]\d\d\b/i;
@@ -11,7 +9,7 @@ const PhotoSwap = (() => {
   function st(id) {
     if (!state[id]) {
       const first = PHOTOS[id];
-      state[id] = { list: first ? [first] : [], i: 0, sources: (PHOTO_SOURCES[id] || []).slice(), done: false, busy: null };
+      state[id] = { list: (PHOTO_SETS[id] || []).slice(), i: 0, sources: [], done: true, busy: null };   // 골라 둔 사진만 (실시간 검색 안 함)
     }
     return state[id];
   }
@@ -90,7 +88,8 @@ const PhotoSwap = (() => {
     if (!s.list.length) await more(id);
     if (current !== id) return;
     const p = s.list[s.i];
-    if (!p) { $('#desk').classList.remove('has-photo'); setSwap(false); return; }
+    if (!p) { $('#desk').classList.remove('has-photo'); $('#desk').classList.add('no-photo'); setSwap(false); return; }
+    $('#desk').classList.remove('no-photo');
     setSwap(true);
     try { await preload(p); } catch (e) { /* 그래도 그린다 */ }
     if (current === id) paint(p);
