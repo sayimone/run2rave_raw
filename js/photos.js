@@ -1,9 +1,10 @@
 /* 코스 풍경 사진 — 달리면서 보는 길·풍경 사진만 직접 골라 둔 목록 (행사·인물·지도·항공 사진 제외), Wikimedia Commons
  * 각 사진의 저작자·라이선스는 credit·license, 원본은 page. PC 화면 폰 바깥 배경에 깔리고, 「바꿔요」로 같은 코스의 다음 사진으로 넘긴다.
- * 경춘선숲길(easy)은 자유 라이선스 사진이 없어 비워 두고, 대신 코스 경로 그래픽을 배경으로 쓴다(직접 찍은 사진이 생기면 여기에 넣으면 된다).
+ * 경춘선숲길(easy)은 숲길 자체를 찍은 자유 라이선스 사진이 없어, 코스 도착점 화랑대철도공원(옛 화랑대역 역사와 전시된 노면전차) 사진을 쓴다.
+ * 사진 목록이 비어 있는 코스는 코스 경로 그래픽이 배경이 된다.
  */
 const PHOTO_SETS = {
-"easy": [],
+"easy": [{"src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/20180106_Korail_Hwarangdae_Stn.-1.jpg/1280px-20180106_Korail_Hwarangdae_Stn.-1.jpg", "credit": "Sim1992", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:20180106_Korail_Hwarangdae_Stn.-1.jpg"}, {"src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/20180106_Korail_Hwarangdae_Stn.-2.jpg/1280px-20180106_Korail_Hwarangdae_Stn.-2.jpg", "credit": "Sim1992", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:20180106_Korail_Hwarangdae_Stn.-2.jpg"}, {"src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_side.jpg/1280px-20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_side.jpg", "credit": "Sim1992", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_side.jpg"}, {"src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_front.jpg/1280px-20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_front.jpg", "credit": "Sim1992", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:20180106_Hiroshima_electric_railway_900_series_No.906_streetcar_front.jpg"}, {"src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Korail_Hwarangdae_Station.jpg/1280px-Korail_Hwarangdae_Station.jpg", "credit": "Integral", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Korail_Hwarangdae_Station.jpg"}],
 "cheonggye": [
 {
 "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Cheonggyecheon_playing_with_water_II.jpg/1280px-Cheonggyecheon_playing_with_water_II.jpg",

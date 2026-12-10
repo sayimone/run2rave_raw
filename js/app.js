@@ -33,13 +33,10 @@
   // 코스 사진 미리 불러오기
   setTimeout(() => Object.values(PHOTOS).filter(Boolean).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
 
-  /* ---------- 시작 모션 (세션마다 한 번, 탭하거나 SKIP하면 건너뜀) ---------- */
+  /* ---------- 시작 모션 (열 때마다, 탭하거나 SKIP하면 건너뜀) ---------- */
   (() => {
     const intro = $('#intro');
-    let seen = false;
-    try { seen = sessionStorage.getItem('r2r-intro') === '1'; } catch (e) { /* 무시 */ }
-    if (seen || reduceMotion || params.has('screen') || params.has('nointro')) { intro.remove(); return; }
-    try { sessionStorage.setItem('r2r-intro', '1'); } catch (e) { /* 무시 */ }
+    if (reduceMotion || params.has('screen') || params.has('nointro')) { intro.remove(); return; }   // 열 때마다 (새로고침 포함) 나온다
     document.body.classList.add('intro-on');
     const end = () => {
       if (!intro.isConnected) return;
