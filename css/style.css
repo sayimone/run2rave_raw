@@ -482,39 +482,6 @@ h2 { font-size: 30px; line-height: 1.15; font-weight: 900; letter-spacing: -.02e
 .credit-list dt { font-weight: 900; }
 .credit-list + p { margin-top: 12px; }
 
-/* ---------- 시작 모션 ---------- */
-.intro { position: absolute; inset: 0; z-index: 60; background: var(--black); color: var(--lime); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: opacity .4s; }
-.intro.out { opacity: 0; pointer-events: none; }
-.intro-sym { width: 46%; height: auto; overflow: visible; animation: isym 3.6s ease-in-out forwards; }
-.ip { fill: currentColor; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ip .55s cubic-bezier(.2,1.5,.4,1) forwards; }
-.ip1 { --fx: -160px; --fy: -220px; --fr: -40deg; animation-delay: .15s; }
-.ip2 { --fx: 220px;  --fy: -120px; --fr: 35deg;  animation-delay: .35s; }
-.ip3 { --fx: -220px; --fy: 160px;  --fr: 30deg;  animation-delay: .55s; }
-.ip4 { --fx: 180px;  --fy: 240px;  --fr: -25deg; animation-delay: .75s; }
-@keyframes ip { from { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.4); } to { opacity: 1; transform: none; } }
-/* 다 모이면 비트에 맞춰 두 번 쿵쿵, 그리고 위로 작게 */
-@keyframes isym { 0%, 33% { transform: none; } 37% { transform: scale(1.12); } 41% { transform: none; } 45% { transform: scale(1.12); } 49% { transform: none; } 58%, 100% { transform: translateY(-70px) scale(.62); } }
-.intro-figs { position: absolute; left: 50%; top: 50%; width: 130px; height: 110px; transform: translate(-50%, 0); }
-.intro-figs svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--white); --star: var(--black); opacity: 0; }
-.intro-figs svg:nth-child(1) { animation: ifig .26s steps(1) 1.95s forwards; }
-.intro-figs svg:nth-child(2) { animation: ifig .26s steps(1) 2.21s forwards; }
-.intro-figs svg:nth-child(3) { animation: ifig2 1s steps(1) 2.47s forwards; }
-@keyframes ifig { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes ifig2 { 0% { opacity: 1; } 100% { opacity: 1; } }
-.intro-word { position: absolute; left: 50%; bottom: 22%; width: 64%; height: auto; color: var(--white); transform: translate(-50%, 30px); opacity: 0; animation: iword .5s cubic-bezier(.2,1.2,.4,1) 2.1s forwards; }
-@keyframes iword { to { opacity: 1; transform: translate(-50%, 0); } }
-.intro-kicker { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .12em; color: var(--lime); opacity: 0; animation: iword2 .4s ease-out 2.35s forwards; }
-@keyframes iword2 { to { opacity: 1; } }
-.intro-wipe { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: var(--lime); transform: scale(0); animation: iwipe .6s cubic-bezier(.6,0,.4,1) 2.95s forwards; }
-@keyframes iwipe { to { transform: scale(45); } }
-.intro-skip { position: absolute; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); font-family: var(--cond); font-weight: 700; font-size: 10px; color: #777; letter-spacing: .08em; padding: 8px; }
-@media (min-width: 700px) { .intro-skip { bottom: 34px; right: 28px; } }
-body.intro-on .home-sticker, body.intro-on .home-title { animation: none; }
-.intro ~ .screen.active .home-title { animation: homein .6s cubic-bezier(.2,1.2,.4,1) 3.3s backwards; }
-.intro ~ .screen.active .home-sticker { animation: homestk .7s cubic-bezier(.2,1.4,.4,1) 3.45s backwards; }
-@keyframes homein { from { opacity: 0; transform: translateY(24px); } }
-@keyframes homestk { from { opacity: 0; transform: rotate(-30deg) translateX(40%); } }
-
 /* ---------- 모바일 다듬기 ---------- */
 /* 메뉴바: 화면 색 배경(스크롤 내용과 겹치지 않게), 손가락으로 누르기 좋은 높이, 노치 안전 영역 */
 .nav { background: var(--nav-bg, var(--lime)); transition: background .3s; padding-top: env(safe-area-inset-top); height: calc(var(--nav-h) + env(safe-area-inset-top)); }
@@ -567,3 +534,57 @@ body.intro-on .home-sticker, body.intro-on .home-title { animation: none; }
 .res-acc { margin-top: 8px; font-size: 13px; font-weight: 700; }
 .result .res-acc b { display: inline; line-height: 1; font-family: var(--cond); font-weight: 800; font-size: 26px; margin-left: 4px; }
 .combo { top: 106px; background: rgba(10,10,10,.82); border-radius: 999px; padding: 3px 11px 4px; font-size: 18px; text-shadow: none; }
+
+/* ---------- 여백 늘리기 (12/10) ---------- */
+.screen { padding-left: 24px; padding-right: 24px; padding-top: calc(var(--nav-h) + 24px + env(safe-area-inset-top)); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .screen { padding-top: calc(var(--nav-h) + 54px); } }
+.nav { padding-left: 20px; padding-right: 16px; }
+/* 홈 */
+.home-title { margin: 18px 0 22px; }
+.home-sub { margin-bottom: 30px; }
+/* RUN */
+#run h2 { margin-bottom: 6px; }
+.seoul-map { margin: 18px 0 20px; }
+.panel { padding: 26px 24px 26px; border-radius: 28px; }
+.tabs { margin-bottom: 14px; }
+.chips { padding-bottom: 24px; margin-bottom: 24px; }
+.panel-head { margin-bottom: 20px; }
+.panel-elev { margin-bottom: 18px; }
+.panel-nums { margin-bottom: 26px; }
+.music-row { padding: 15px 18px; margin-bottom: 14px; }
+/* TO */
+#to.active { gap: 14px; }
+.ctl-row { left: 16px; right: 16px; bottom: 16px; }
+.mini { right: 16px; top: 16px; }
+.toast { left: 16px; top: 16px; }
+.overlay { padding: 32px 28px; gap: 18px; }
+/* RAVE: 요약 블록을 크게 (예전 그림 자리만큼), 표는 넉넉하게 */
+#rave .result { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 26px; min-height: 250px; margin: 20px 0 30px; padding: 12px 0 0; }
+.result .res-grade { font-size: 190px !important; line-height: .76 !important; -webkit-text-stroke-width: 4px; }
+.res-course { font-size: 30px; line-height: 1.15; }
+.res-course span { font-size: 12px !important; margin-bottom: 8px; }
+.res-acc { margin-top: 18px; font-size: 14px; }
+.result .res-acc b { display: block; font-size: 52px; margin: 6px 0 0; }
+.res-detail { margin-bottom: 30px; }
+.res-detail div { padding: 14px 0 13px; }
+.res-detail div:nth-child(odd) { padding-right: 14px; }
+.res-detail div:nth-child(even) { padding-left: 16px; }
+.res-detail dd { font-size: 19px; margin-top: 4px; }
+.name-input { padding: 14px 20px; }
+#ticket { margin: 22px 0; }
+.rave-actions { gap: 10px; }
+.playlist { margin-top: 36px; padding: 22px 16px 14px; border-radius: 28px; }
+.pl-head { padding: 0 8px 12px; margin-bottom: 6px; }
+.pl button { padding: 12px 8px; }
+/* 소개 */
+#about > * { margin-left: 24px; margin-right: 24px; }
+.bh-cover { padding: 26px; }
+.bh-head { padding: 32px 0 12px; }
+.bh-sec { margin-top: 60px !important; }
+.bh-sec.dark { padding: 44px 24px; }
+.bh-sec h3 { margin: 10px 0 16px; }
+.bh-logo { margin: 28px 0 14px; }
+.bh-figs, .bh-swatches, .bh-type, .bh-courses { gap: 10px; }
+.bh-swatches, .bh-type { margin-top: 14px; }
+#about .about-cta { margin-top: 60px; padding: 44px 26px; }
+#about .credit { padding: 24px 0 44px; }
