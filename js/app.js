@@ -942,6 +942,31 @@
 
   if (params.has('debug')) window.R2R = { engine, note: (i) => note(i), get map() { return map; }, get run() { return run; }, get course() { return course; } };
 
+  /* 홈 카드: 코스 10곳의 실제 경로를 하나씩 그려 보여 준다 */
+  function homeCard() {
+    let i = 0;
+    const show = () => {
+      const c = COURSES[i % COURSES.length], r = Route.make(c.route), b = r.bbox, m = Math.max(b.w, b.h) * 0.1;
+      const sv = $('#hc-route');
+      sv.setAttribute('viewBox', `${b.x - m} ${b.y - m} ${b.w + m * 2} ${b.h + m * 2}`);
+      const p = $('#hc-path'); p.setAttribute('d', r.d);
+      const s0 = r.pts[0], e = r.pts[r.pts.length - 1];
+      $('#hc-start').setAttribute('cx', s0.x); $('#hc-start').setAttribute('cy', s0.y);
+      $('#hc-end').setAttribute('cx', e.x); $('#hc-end').setAttribute('cy', e.y);
+      $('#hc-no').textContent = c.level.split(' ')[0];
+      $('#hc-name').textContent = c.name;
+      $('#hc-tier').textContent = c.tier.toUpperCase();
+      $('#hc-km').textContent = `${c.distanceKm.toFixed(1)} km`;
+      $('#hc-up').textContent = `+${c.elevation.gain} m`;
+      $('#home-card').style.setProperty('--c', c.tier === 'easy' ? 'var(--lime)' : c.color);
+      sv.classList.remove('draw'); void sv.getBoundingClientRect(); sv.classList.add('draw');
+      i++;
+    };
+    show();
+    setInterval(() => { if (document.body.dataset.screen === 'home' && !document.hidden) show(); }, 3600);
+  }
+  homeCard();
+
   buildMap();
   selectCourse('easy');
   syncNavBg();
