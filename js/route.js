@@ -12,6 +12,7 @@ const Route = (() => {
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     return {
       pts, cum, total: cum[cum.length - 1],
+      proj: (la, lo) => ({ x: (lo - lon0) * kx, y: -(la - lat0) * ky }),   // 다른 위도·경도(한강·산 등)를 같은 좌표로
       bbox: { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) },
       d: 'M' + pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')
     };
@@ -41,10 +42,13 @@ const Route = (() => {
     const cam = el('g', { id: 'cam' }, view);
     const b = r.bbox, pad = 2000;
     const defs = el('defs', {}, view);
-    const pat = el('pattern', { id: 'grid', width: 60, height: 60, patternUnits: 'userSpaceOnUse' }, defs);
-    el('path', { d: 'M60 0H0V60', fill: 'none', stroke: '#222', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, pat);
+    const pat = el('pattern', { id: 'grid', width: 58, height: 58, patternUnits: 'userSpaceOnUse' }, defs);
+    el('path', { d: 'M58 0H0V58', fill: 'none', stroke: '#1d1d1d', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, pat);
     el('rect', { x: b.x - pad, y: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, fill: 'url(#grid)' }, cam);
+    const sc = typeof Scenery !== 'undefined' ? Scenery.draw(cam, r, course) : null;   // 건물·한강·산·나무 (js/scenery.js)
+    el('path', { d: r.d, class: 'route-glow', 'stroke-width': 30 * u }, cam);
     el('path', { d: r.d, class: 'route-bg', 'stroke-width': 16 * u }, cam);
+    if (sc && sc.ticks) el('path', { d: sc.ticks, class: 'route-tick', 'stroke-width': 2 * u }, cam);
     const done = el('path', { d: r.d, class: 'route-done', 'stroke-width': 8 * u, 'stroke-dasharray': `${r.total} ${r.total}`, 'stroke-dashoffset': r.total }, cam);
 
     // 출발점

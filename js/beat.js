@@ -3,11 +3,27 @@
  */
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+/* 곡 구성: 인트로 8마디 뒤 32마디(그루브 8 → 드롭 16 → 브레이크 8)를 끝없이 반복한다.
+ * 그래서 오래 달려도 같은 한 마디만 도는 느낌이 없다. 게임 노트도 이 구성을 따라간다(브레이크에선 반 박자). */
+const ARRANGE = { intro: 8, cycle: 32, groove: 8, drop: 16, brk: 8 };
+function sectionOf(bar) {
+  if (bar < ARRANGE.intro) return 'intro';
+  const c = (bar - ARRANGE.intro) % ARRANGE.cycle;
+  return c < ARRANGE.groove ? 'groove' : c < ARRANGE.groove + ARRANGE.drop ? 'drop' : 'break';
+}
+const cycleBar = (bar) => (bar - ARRANGE.intro) % ARRANGE.cycle;
+
 class BeatEngine {
+  /* 브레이크에 남기는 레이어(멜로디·가벼운 하이햇), 그루브에서 아껴 두는 레이어(드롭에서 터뜨린다) */
+  static BREAK_KEEP = new Set(['pad', 'stab', 'arp', 'lead', 'blip', 'hoover', 'shaker', 'hat', 'tick', 'ride', 'conga']);
+  static GROOVE_DROP = new Set(['pad', 'hoover', 'lead']);
+
   constructor() {
     this.ctx = null;
     this.timer = null;
     this.paused = false;
+    this.fever = false;      // 콤보가 이어지면 게임이 켠다: 드롭에 오픈 하이햇·라이드가 더해진다
+    this.barOffset = 0;
   }
 
   /* 사용자 탭 안에서 호출해야 브라우저가 소리를 허락한다 */
@@ -27,7 +43,9 @@ class BeatEngine {
       this.master.gain.value = 0.7;
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.15;
-      this.master.connect(comp).connect(c.destination);
+      this.filter = c.createBiquadFilter();          // 브레이크에서 닫았다가 드롭 직전에 확 여는 마스터 필터
+      this.filter.type = 'lowpass'; this.filter.frequency.value = 20000; this.filter.Q.value = 0.7;
+      this.master.connect(this.filter).connect(comp).connect(c.destination);
       // 딜레이(덥 에코)
       this.delay = c.createDelay(2);
       const fb = c.createGain(); fb.gain.value = 0.42;
@@ -50,22 +68,29 @@ class BeatEngine {
     }
   }
 
-  /* 곡을 bars마디 길이의 끊김 없는 루프 오디오로 미리 만든다(오디오 태그로 틀면 화면이 꺼져도 재생된다).
-   * 2배 길이로 만든 뒤 뒤쪽 절반을 잘라 써서, 처음에도 앞 마디의 리버브·딜레이 꼬리가 이어지게 한다. */
-  static async renderLoop(track, bpm, bars = 8) {
-    const sr = 44100, loopSec = bars * 4 * 60 / bpm;
+  /* 곡을 끊김 없는 루프 오디오로 미리 만든다(오디오 태그로 틀면 화면이 꺼져도 재생된다).
+   * arrange=true면 인트로 뒤 한 사이클(32마디: 그루브·드롭·브레이크)을 통째로 만든다(약 1분, loop로 계속 반복).
+   * 끝에서 넘친 리버브·딜레이 꼬리는 앞쪽에 겹쳐 더해서 이음새가 들리지 않게 한다. */
+  static async renderLoop(track, bpm, bars = ARRANGE.cycle, arrange = true) {
+    const sr = 32000, loopSec = bars * 4 * 60 / bpm, tail = 3;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OAC(2, Math.ceil(loopSec * 2 * sr), sr);
+    const off = new OAC(2, Math.ceil((loopSec + tail) * sr), sr);
     const e = new BeatEngine();
     e._build(off);
-    e.interval = 60 / bpm; e.countIn = 0; e.preview = true; e.track = track;
+    e.interval = 60 / bpm; e.countIn = 0; e.preview = !arrange; e.track = track;
+    e.barOffset = arrange ? ARRANGE.intro : 0;
     e.delay.delayTime.value = e.interval * 0.75;
     e.startTime = 0; e.nextStep = 0;
-    e.now = () => loopSec * 2 - 0.2;
+    e.now = () => loopSec - 0.13;
     e._schedule();
     const buf = await off.startRendering();
-    const from = Math.round(loopSec * sr), n = Math.round(loopSec * sr);
-    return BeatEngine.wav([buf.getChannelData(0).subarray(from, from + n), buf.getChannelData(1).subarray(from, from + n)], sr);
+    const n = Math.round(loopSec * sr);
+    const chs = [0, 1].map((ch) => {
+      const d = buf.getChannelData(ch), out = d.slice(0, n);
+      for (let i = n; i < d.length; i++) out[i - n] += d[i];
+      return out;
+    });
+    return BeatEngine.wav(chs, sr);
   }
 
   static wav(chs, sr) {
@@ -99,6 +124,11 @@ class BeatEngine {
     this.preview = !!opts.preview;
     this.track = track;
     this.delay.delayTime.value = this.interval * 0.75;   // 점8분 딜레이
+    this.barOffset = opts.barOffset || 0;              // 플레이리스트는 인트로를 건너뛰고 곡 구성부터
+    this.master.gain.cancelScheduledValues(this.now());
+    this.master.gain.setValueAtTime(0.7, this.now());
+    this.filter.frequency.cancelScheduledValues(this.now());
+    this.filter.frequency.setValueAtTime(20000, this.now());
     this.startTime = this.now() + 0.15;
     this.nextStep = 0;           // 16분음표 단위
     this._schedule();
@@ -133,10 +163,20 @@ class BeatEngine {
 
   beatTime(i) { return this.startTime + i * this.interval; }
 
+  /* i번째 박이 곡의 어느 부분인지 (게임 노트 차트가 쓴다) */
+  sectionAtBeat(i) {
+    if (this.preview || i < this.countIn) return 'drop';
+    return sectionOf(Math.floor((i - this.countIn) / 4) + this.barOffset);
+  }
+
+  /* 레이어를 이 마디에 칠지: 인트로는 track.enter대로 쌓고, 그 뒤로는 구성(그루브·드롭·브레이크)을 따른다 */
   _on(layer, bar) {
     if (this.preview) return true;
-    const e = this.track.enter || {};
-    return bar >= (e[layer] || 0);
+    const sec = sectionOf(bar);
+    if (sec === 'intro') { const e = this.track.enter || {}; return bar >= (e[layer] || 0); }
+    if (sec === 'break') return BeatEngine.BREAK_KEEP.has(layer);
+    if (sec === 'groove') return !BeatEngine.GROOVE_DROP.has(layer);
+    return true;
   }
 
   _schedule() {
@@ -153,10 +193,18 @@ class BeatEngine {
         continue;
       }
       const s = n % 16;
-      const bar = Math.floor((beat - this.countIn) / 4);
+      const bar = Math.floor((beat - this.countIn) / 4) + this.barOffset;
+      const sec = this.preview ? 'drop' : sectionOf(bar);
+      const cb = sec === 'intro' ? -1 : cycleBar(bar);
       const x = (p) => p && p[s] === 'x';
-      if (x(T.kick)) this._kick(t, T.kickType);
+      // 8마디마다 마지막 박에 필인, 섹션이 바뀌는 첫 박에 크래시
+      const fill = !this.preview && sec !== 'break' && (bar + 1) % 8 === 0 && s >= 12;
+      if (!this.preview && s === 0 && (cb === 0 || cb === ARRANGE.groove || bar === ARRANGE.intro)) this._crash(t);
+      if (sec === 'break') this._breakFx(t, s, cb, step);
+      else if (!fill || s < 12) { if (x(T.kick)) this._kick(t, T.kickType); }
+      if (fill) this._fill(t, s);
       if (T.kit) for (const k in T.kit) if (x(T.kit[k]) && this._on(k, bar)) this._drum(k, t, s, T);
+      if (this.fever && sec === 'drop') { if (s % 4 === 2) this._hat(t, 0.08, 0.14); if (s % 2 === 0) this._ride(t); }
       if (T.riser && this._on('riser', bar) && s === 0 && bar % T.riser === T.riser - 1) this._riser(t, this.interval * 4);
       if (T.hoover && this._on('hoover', bar) && x(T.hoover.pattern)) {
         const ch = T.hoover.chords[bar % T.hoover.chords.length];
@@ -188,6 +236,37 @@ class BeatEngine {
         this._pad(t, ch.map((m) => mtof(T.root + 24 + m)), this.interval * 8);
       }
     }
+  }
+
+  /* ---------- 구성용 효과 ---------- */
+  /* 브레이크: 킥·베이스를 빼고 필터를 닫았다가, 마지막 두 마디에 스네어 롤 + 라이저 + 필터를 열며 드롭으로 */
+  _breakFx(t, s, cb, step) {
+    const k = cb - (ARRANGE.groove + ARRANGE.drop);      // 브레이크 안에서 몇 번째 마디(0~7)
+    const len = ARRANGE.brk;
+    if (s === 0 && k === 0) {
+      this.filter.frequency.cancelScheduledValues(t);
+      this.filter.frequency.setValueAtTime(20000, t);
+      this.filter.frequency.exponentialRampToValueAtTime(900, t + step * 8);
+    }
+    if (s === 0 && k === len - 2) {
+      this.filter.frequency.setValueAtTime(900, t);
+      this.filter.frequency.exponentialRampToValueAtTime(18000, t + step * 32);
+      this._riser(t, step * 32);
+    }
+    if (k === len - 2 && s % 4 === 0) this._snare(t, 0.4 + s / 40);
+    if (k === len - 1 && (s < 8 ? s % 2 === 0 : true)) this._snare(t, 0.6 + s / 30);
+    if (k < len - 2 && s % 4 === 0 && k % 2 === 1 && s === 0) this._kick(t, 'muffled');   // 숨 쉬듯 두 마디에 한 번 낮은 킥
+  }
+
+  _fill(t, s) {
+    if (s === 12 || s === 14) this._tom(t, 120);
+    if (s === 13) this._tom(t, 96);
+    if (s === 15) this._snare(t, 0.9);
+  }
+
+  _crash(t) {
+    this._noise(t, 'highpass', 5200, 0.6, 0.16, 1.4, 0, true);
+    this._noise(t, 'bandpass', 9000, 0.8, 0.08, 0.9);
   }
 
   /* ---------- 악기 ---------- */
@@ -262,12 +341,12 @@ class BeatEngine {
     [2, 3, 4.16, 5.43, 6.79, 8.21].forEach((r) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = 330 * r; o.connect(f); o.start(t); o.stop(t + len + 0.02); });
   }
 
-  _snare(t) {
+  _snare(t, v = 1) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     o.type = 'triangle'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.05);
-    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.12);
-    this._noise(t, 'highpass', 1600, 0.7, 0.2, 0.16, 0, true);
+    this._noise(t, 'highpass', 1600, 0.7, 0.2 * v, 0.16, 0, true);
   }
 
   /* 거칠게 찌그러진 노이즈 타격(인더스트리얼 클랩 자리) */

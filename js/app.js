@@ -26,8 +26,30 @@
   hydrateFigs();
   // 사진 출처 (소개 화면 크레딧)
   $('#photo-credits').innerHTML = COURSES.filter((c) => PHOTOS[c.id]).map((c) => { const p = PHOTOS[c.id]; return `<li><a href="${p.page}" target="_blank" rel="noopener">${c.name}</a> 사진: ${p.credit}, ${p.license}, Wikimedia Commons</li>`; }).join('');
+  // 소개 화면: 코스 10곳과 곡 10개 (데이터에서 바로 채운다)
+  $('#about-courses').innerHTML = COURSES.map((c) => `<button data-about-course="${c.id}" style="--c:${c.color}"><span>${c.level}</span><b>${c.name}</b><small>${c.distanceKm.toFixed(1)}KM · +${c.elevation.gain}M</small><em>${c.venue.name}</em></button>`).join('');
+  $('#about-tracks').innerHTML = TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t) => `<li><b>${t.name}</b><span>${t.mood}</span><em>${t.bpm}</em></li>`).join('');
+  $('#about-courses').addEventListener('click', (e) => { const b = e.target.closest('[data-about-course]'); if (b) { selectCourse(b.dataset.aboutCourse); go('run'); } });
   // 코스 사진 미리 불러오기
   setTimeout(() => Object.values(PHOTOS).filter(Boolean).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
+
+  /* ---------- 시작 모션 (세션마다 한 번, 탭하거나 SKIP하면 건너뜀) ---------- */
+  (() => {
+    const intro = $('#intro');
+    let seen = false;
+    try { seen = sessionStorage.getItem('r2r-intro') === '1'; } catch (e) { /* 무시 */ }
+    if (seen || reduceMotion || params.has('screen') || params.has('nointro')) { intro.remove(); return; }
+    try { sessionStorage.setItem('r2r-intro', '1'); } catch (e) { /* 무시 */ }
+    document.body.classList.add('intro-on');
+    const end = () => {
+      if (!intro.isConnected) return;
+      intro.classList.add('out');
+      document.body.classList.remove('intro-on');
+      setTimeout(() => intro.remove(), 450);
+    };
+    intro.addEventListener('pointerdown', (e) => { e.stopPropagation(); end(); });
+    setTimeout(end, 3600);
+  })();
 
   /* 데스크톱에서는 폰 프레임이 화면에 들어오도록 축소 */
   function fitDevice() {
@@ -86,13 +108,19 @@
     if (id === 'to' && !course) id = 'run';
     if (document.body.dataset.screen === 'to' && id !== 'to') stopRun();
     if (id !== 'rave' && plMode) plStop();
-    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; } $('#rave-title').textContent = result ? '도착했어요.' : '먼저 들어 봐요.'; renderPlaylist(); plPrefetch(); }
+    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; $('#venue-art').innerHTML = ''; } if (!result) $('#rave-title').textContent = '먼저 들어 봐요.'; renderPlaylist(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
     if (id === 'to') { musicStop(); prepareRun(); } else musicPlay();
     if (id === 'run') showMe();
     const scr = document.getElementById(id); if (scr) scr.scrollTop = 0;
+    syncNavBg();
+  }
+  // 메뉴바 배경을 지금 화면 색과 맞춘다 (모바일에서 스크롤한 내용이 메뉴 글자와 겹치지 않게)
+  function syncNavBg() {
+    const scr = document.querySelector('.screen.active');
+    if (scr) document.documentElement.style.setProperty('--nav-bg', getComputedStyle(scr).backgroundColor);
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]');
@@ -180,6 +208,34 @@
     return pick[c.id];
   }
   const baseKmh = (c, bpm) => c.baseKmh * bpm / 128;   // 빠른 음악 = 빠른 페이스
+
+  /* ---------- 게임 속도: 실제 러닝 속도의 몇 배로 달릴지 ----------
+   * ×1이면 실제 거리를 실제 시간만큼 달린다(1.8km면 10분 넘게). 숫자가 클수록 짧게 끝난다. */
+  const SPEEDS = [1, 1.5, 3, 5, 10, 20];
+  let speedMul = 5;
+  try { const v = Number(localStorage.getItem('r2r-speed')); if (SPEEDS.includes(v)) speedMul = v; } catch (e) { /* 저장소 없음 */ }
+  const realSec = (c = course) => c.distanceKm / baseKmh(c, music(c).bpm) * 3600;   // 기준 속도로 실제로 달리면 걸리는 시간(초)
+  function clock(sec) {
+    sec = Math.round(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h ? `${h}시간 ${m}분` : m ? `${m}분${s ? ` ${s}초` : ''}` : `${s}초`;
+  }
+  function renderSpeed() {
+    $('#speed-opts').innerHTML = SPEEDS.map((v) => `<button role="radio" data-speed="${v}" aria-checked="${v === speedMul}">×${v}</button>`).join('');
+    const game = realSec() / speedMul / FAST;
+    $('#speed-note').innerHTML = speedMul === 1
+      ? `실제 러닝 속도 그대로예요! · 약 <b>${clock(game)}</b>`
+      : `이 속도는 실제 러닝 속도의 <b>${speedMul}배</b>예요! · 약 <b>${clock(game)}</b>`;
+    $('#hud-mul').textContent = `×${speedMul}`;
+  }
+  $('#speed-opts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed]');
+    if (!b) return;
+    e.stopPropagation();
+    speedMul = Number(b.dataset.speed);
+    try { localStorage.setItem('r2r-speed', String(speedMul)); } catch (err) { /* 무시 */ }
+    renderSpeed();
+  });
 
   function openSheet() {
     engine.unlock();
@@ -284,6 +340,9 @@
     $('#ready-track').textContent = `♪ ${music().track.name} · ${music().bpm} BPM`;
     $('#bpm-now').textContent = music().bpm;
     $('#paused').hidden = true;
+    renderSpeed();
+    $('#hud-combo').hidden = true;
+    stage.classList.remove('fever');
     setupMap();
     $('#elev-bg').setAttribute('d', elevArea(c, 1000, 60));
     $('#elev-fg').setAttribute('d', elevArea(c, 1000, 60));
@@ -305,11 +364,13 @@
       km: 0, elapsed: 0, speedTime: 0, speed: 0,
       scores: [], judged: new Set(), cpPassed: 0,
       base: baseKmh(c, music().bpm),
-      compress: (c.distanceKm / (baseKmh(c, music().bpm) * c.duration / 3600)) * FAST,
+      mul: speedMul, compress: speedMul * FAST,   // 게임 속도 = 실제 러닝 속도 × mul
       last: performance.now(), done: false,
-      chart: [], covered: -1, hold: null, paused: false, flashed: -1
+      chart: [], covered: -1, hold: null, paused: false, flashed: -1,
+      combo: 0, maxCombo: 0, fever: false, count: { perfect: 0, good: 0, miss: 0, break: 0 }, splitKm: 1
     };
     engine.start(music().bpm, music().track, { countIn: 4 });
+    engine.fever = false;
     requestAnimationFrame(loop);
   }
 
@@ -345,6 +406,8 @@
         for (let k = HOLD_COUNT; k >= 1; k--) run.chart.push({ type: 'rest', count: k });
         run.chart.push({ type: 'hold', len: HOLD_LEN });
         run.covered = h + HOLD_LEN;
+      } else if (engine.sectionAtBeat(j) === 'break' && (j - engine.countIn) % 2 === 1) {
+        run.chart.push({ type: 'rest' });            // 브레이크(킥이 빠지는 구간)는 반 박자로 숨을 고른다
       } else run.chart.push({ type: 'tap' });
     }
     return run.chart[i];
@@ -386,9 +449,25 @@
     else record(0.3, 'BREAK');
   }
 
+  /* 콤보 16부터 FEVER: 속도 +12%, 음악에 하이햇·라이드가 더해지고 길이 빛난다. MISS·BREAK면 끝 */
+  const FEVER_AT = 16;
   function record(score, label) {
     run.scores.push(score);
-    showJudge(label, label.toLowerCase());
+    const k = label.toLowerCase();
+    run.count[k] = (run.count[k] || 0) + 1;
+    if (k === 'miss' || k === 'break') run.combo = 0; else run.combo++;
+    run.maxCombo = Math.max(run.maxCombo, run.combo);
+    const fever = run.combo >= FEVER_AT;
+    if (fever !== run.fever) {
+      run.fever = fever; engine.fever = fever;
+      stage.classList.toggle('fever', fever);
+      if (fever) toast('FEVER! 속도 UP');
+    }
+    const hc = $('#hud-combo');
+    hc.hidden = run.combo < 2;
+    hc.innerHTML = `<b>${run.combo}</b>COMBO`;
+    hc.classList.remove('pop'); void hc.offsetWidth; hc.classList.add('pop');
+    showJudge(label, k);
   }
   function showJudge(label, cls) {
     const j = $('#judge');
@@ -462,7 +541,7 @@
     const acc8 = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0.6;
     const frac = run.km / course.distanceKm;
     const ter = terrainAt(frac);
-    const target = run.base * (0.7 + 0.5 * acc8) * TERRAIN_FACTOR[ter];
+    const target = run.base * (0.7 + 0.5 * acc8) * TERRAIN_FACTOR[ter] * (run.fever ? 1.12 : 1);
     run.speed += (target - run.speed) * Math.min(1, dt * 3);
 
     run.elapsed += dt;
@@ -473,7 +552,12 @@
     const cp = course.checkpoints[run.cpPassed];
     if (cp && run.km / course.distanceKm >= cp.at) {
       run.cpPassed++;
-      toast(cp.name);
+      if (!/KM$/.test(cp.name)) toast(cp.name);      // 'n KM' 체크포인트는 아래 구간 기록이 대신한다
+    }
+    // 1km마다 구간 기록 (평균 페이스)
+    if (run.km >= run.splitKm && run.km < course.distanceKm - 0.05) {
+      toast(`${run.splitKm} KM · ${pace(run.speedTime / run.elapsed)}/KM`);
+      run.splitKm++;
     }
 
     const totalAcc = run.scores.length ? run.scores.reduce((a, b) => a + b, 0) / run.scores.length : null;
@@ -549,7 +633,16 @@
     engine.stop();
     engine.finale();
     const avg = run.speedTime / run.elapsed;
-    result = { course, avgKmh: avg, pace: pace(avg), acc: Math.round(acc * 100) };
+    const a = Math.round(acc * 100);
+    result = {
+      course, avgKmh: avg, pace: pace(avg), acc: a,
+      grade: a >= 95 ? 'S' : a >= 85 ? 'A' : a >= 70 ? 'B' : a >= 50 ? 'C' : 'D',
+      realSec: course.distanceKm / avg * 3600,          // 이 평균 속도로 실제로 달렸다면 걸렸을 시간
+      playSec: run.elapsed, mul: run.mul,
+      maxCombo: run.maxCombo, count: { ...run.count },
+      track: music().track.name, bpm: music().bpm
+    };
+    engine.fever = false;
     $('.steps [data-go="rave"]').disabled = false;
     toast(`${course.venue.name}`);
     setTimeout(() => { showResult(); go('rave'); }, 900);
@@ -560,11 +653,58 @@
     const v = result.course.venue;
     $('#rave').dataset.venue = v.style;
     $('#rave-kicker').textContent = v.name;
-    $('#res-kmh').textContent = result.avgKmh.toFixed(1);
-    $('#res-acc').textContent = `${result.acc}%`;
+    $('#rave-title').textContent = { S: '완벽한 입장!', A: '멋지게 도착!', B: '도착했어요.', C: '어쨌든 도착!', D: '완주가 곧 입장권.' }[result.grade];
+    $('#res-grade').textContent = result.grade;
+    $('#res-grade').dataset.g = result.grade;
+    countUp($('#res-kmh'), result.avgKmh, 1);
+    countUp($('#res-acc'), result.acc, 0, '%');
+    const c = result.count;
+    $('#res-detail').innerHTML = [
+      ['거리', `${result.course.distanceKm.toFixed(1)}<small>KM</small>`],
+      ['페이스', `${result.pace}<small>/KM</small>`],
+      ['실제 기록', clockShort(result.realSec)],
+      ['최대 콤보', `${result.maxCombo}`],
+      ['PERFECT · GOOD', `${c.perfect} · ${c.good}`],
+      ['MISS · BREAK', `${c.miss} · ${c.break}`],
+      ['게임 속도', `×${result.mul}<small> · ${clockShort(result.playSec)}</small>`],
+      ['음악', `${result.track}<small> · ${result.bpm}</small>`]
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    confetti();
     $('#venue-art').innerHTML = venueArt(v.style);
+    requestAnimationFrame(syncNavBg);
     hydrateFigs($('#venue-art'));
     makeTicket();
+  }
+
+  function clockShort(sec) {
+    sec = Math.round(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  }
+  function countUp(el, to, dec, suf = '') {
+    if (reduceMotion) { el.textContent = to.toFixed(dec) + suf; return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (to * e).toFixed(dec) + suf;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  /* 도착 축하: 브랜드 색 조각과 별이 위에서 쏟아진다 */
+  function confetti() {
+    const box = $('#confetti');
+    box.innerHTML = '';
+    if (reduceMotion) return;
+    const cols = ['var(--black)', 'var(--white)', 'var(--lime)', 'var(--blue)', 'var(--pink)', 'var(--green)'];
+    for (let i = 0; i < 46; i++) {
+      const star = i % 6 === 0, el = document.createElement('i');
+      el.className = star ? 'cf star' : 'cf';
+      if (star) el.innerHTML = '<svg viewBox="0 0 200 200"><use href="#r2r-star"/></svg>';
+      el.style.cssText = `left:${Math.random() * 100}%;--c:${cols[i % cols.length]};--d:${(1.6 + Math.random() * 1.6).toFixed(2)}s;--dl:${(Math.random() * .5).toFixed(2)}s;--x:${((Math.random() - .5) * 120).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg`;
+      box.appendChild(el);
+    }
+    setTimeout(() => (box.innerHTML = ''), 3800);
   }
 
   /* ---------- RAVE 플레이리스트: 배경 음악 + 테크노 10곡 ----------
@@ -578,7 +718,7 @@
   function plInfo(id) {
     if (id === 'bgm') return { title: BGM_INFO.name, artist: BGM_INFO.by };
     const t = TRACKS.find((x) => x.id === id);
-    return { title: t.name, artist: `RUN2RAVE · ${t.bpm} BPM` };
+    return { title: t.name, artist: `RUN2RAVE · AI 작곡 · ${t.bpm} BPM` };
   }
   function renderPlaylist() {
     const now = plNow();
@@ -598,7 +738,16 @@
     $('#pl-count').textContent = `${TRACKS.length + 1}곡`;
   }
   function bgmOff() { clearInterval(fadeTimer); bgm.pause(); }
+  /* 곡 파일을 만드는 동안은 음악 엔진으로 바로 튼다(누르자마자 소리). 파일이 다 되면 같은 자리에서 오디오 태그로 넘긴다 */
+  let plLive = null;
+  function liveStop() {
+    if (!plLive) return;
+    plLive = null;
+    engine.stop();
+    if (engine.master) engine.master.gain.setTargetAtTime(0, engine.now(), 0.06);
+  }
   function plStop() {
+    liveStop();
     plAudio.pause();
     plMode = null; plLoading = null;
     musicPlay();
@@ -616,6 +765,7 @@
   }
   async function plPlay(id) {
     if (id === 'bgm') {
+      liveStop();
       plAudio.pause();
       plMode = 'bgm'; plLoading = null;
       bgm.volume = 0.7;
@@ -625,14 +775,23 @@
     }
     bgmOff();                                   // 테크노를 틀면 배경 음악은 바로 끈다
     plAudio.pause();
+    liveStop();
     plMode = id;
+    const t = TRACKS.find((x) => x.id === id);
+    let from = 0;
     if (!plCache[id]) {
-      plLoading = id; renderPlaylist();
+      engine.unlock();
+      engine.start(t.bpm, t, { barOffset: ARRANGE.intro });
+      plLive = id;
+      mediaSession(id); renderPlaylist();
       await plMake(id);
-      if (plMode !== id) return;                // 만드는 사이 다른 곡을 골랐다
-      plLoading = null;
+      if (plMode !== id || plLive !== id) return;   // 만드는 사이 다른 곡을 골랐다
+      const loopSec = ARRANGE.cycle * 4 * 60 / t.bpm;
+      from = (((engine.now() - engine.startTime) % loopSec) + loopSec) % loopSec;
+      liveStop();
     }
     plAudio.src = plCache[id];
+    if (from) plAudio.addEventListener('loadedmetadata', () => { plAudio.currentTime = from + 0.05; }, { once: true });
     plAudio.play().catch(() => {});
     mediaSession(id);
     renderPlaylist();
@@ -642,7 +801,7 @@
   function plMake(id) {
     if (!plJobs[id]) {
       const t = TRACKS.find((x) => x.id === id);
-      plJobs[id] = BeatEngine.renderLoop(t, t.bpm, 4).then((blob) => { plCache[id] = URL.createObjectURL(blob); });
+      plJobs[id] = BeatEngine.renderLoop(t, t.bpm).then((blob) => { plCache[id] = URL.createObjectURL(blob); });
     }
     return plJobs[id];
   }
@@ -651,14 +810,14 @@
   async function plPrefetch() {
     if (plWarm || !(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
     plWarm = true;
-    for (const id of plList().slice(1)) {
+    for (const id of plList().slice(1, 3)) {          // 한 곡이 약 1분이라 처음 두 곡만 미리 (나머지는 누를 때 만든다)
       await new Promise((r) => (window.requestIdleCallback || setTimeout)(r));
       await plMake(id);
     }
   }
   function plPause() {
     const now = plNow();
-    if (now === 'bgm') bgmOff(); else plAudio.pause();
+    if (now === 'bgm') bgmOff(); else { plAudio.pause(); liveStop(); }
     plMode = 'off'; plLoading = null;
     mediaSession(null);
     renderPlaylist();
@@ -761,6 +920,7 @@
     m.bpm = Math.max(110, Math.min(150, m.bpm + d));
     $('#bpm-now').textContent = m.bpm;
     $('#ready-track').textContent = `♪ ${m.track.name} · ${m.bpm} BPM`;
+    if (!$('#ready').hidden) renderSpeed();
     if (run && !run.done) { run.base = baseKmh(course, m.bpm); if (!$('#ready').hidden) return; engine.setTempo(m.bpm); }
   }
   $('#bpm-down').addEventListener('click', (e) => { e.stopPropagation(); setBpm(-2); });
@@ -801,5 +961,6 @@
 
   buildMap();
   selectCourse('easy');
+  syncNavBg();
   if (params.get('screen')) go(params.get('screen'));
 })();
