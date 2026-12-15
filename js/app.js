@@ -24,12 +24,6 @@
     });
   }
   hydrateFigs();
-  // 사진 출처 (소개 화면 크레딧)
-  $('#photo-credits').innerHTML = COURSES.filter((c) => (PHOTO_SETS[c.id] || []).length).map((c) => `<li>${c.name} 사진: ${PHOTO_SETS[c.id].map((p) => `<a href="${p.page}" target="_blank" rel="noopener">${p.credit}</a> (${p.license})`).join(', ')} · Wikimedia Commons</li>`).join('');
-  // 소개 화면: 코스 10곳과 곡 10개 (데이터에서 바로 채운다)
-  $('#about-courses').innerHTML = COURSES.map((c) => `<button data-about-course="${c.id}" style="--c:${c.color}"><span>${c.level}</span><b>${c.name}</b><small>${c.distanceKm.toFixed(1)}KM · +${c.elevation.gain}M</small><em>${c.venue.name}</em></button>`).join('');
-  $('#about-tracks').innerHTML = TRACKS.slice().sort((a, b) => a.bpm - b.bpm).map((t) => `<li><b>${t.name}</b><span>${t.mood}</span><em>${t.bpm}</em></li>`).join('');
-  $('#about-courses').addEventListener('click', (e) => { const b = e.target.closest('[data-about-course]'); if (b) { selectCourse(b.dataset.aboutCourse); go('run'); } });
   // 코스 사진 미리 불러오기
   setTimeout(() => Object.values(PHOTOS).filter(Boolean).forEach((p) => { const i = new Image(); i.src = p.src; }), 1500);
 
@@ -61,24 +55,29 @@
   let run = null;        // 진행 중인 게임 상태
   let result = null;     // 마지막 결과
 
-  /* ---------- 배경 음악: 달리는 화면(TO)에서는 끈다 ---------- */
+  /* ---------- 배경 음악: 코스 화면(RUN 코스 고르기 · TO 달리기)에서는 끈다 ---------- */
   const bgm = $('#bgm');
   let musicOn = true;
   try { musicOn = localStorage.getItem('r2r-music') !== 'off'; } catch (e) { /* 저장소 없음 */ }
   let fadeTimer = null;
   function fadeTo(target, then) {
     clearInterval(fadeTimer);
+    let n = 0;
     fadeTimer = setInterval(() => {
-      const v = bgm.volume + (target > bgm.volume ? 0.05 : -0.05);
+      const before = bgm.volume, v = before + (target > before ? 0.05 : -0.05);
       bgm.volume = Math.max(0, Math.min(1, v));
-      if (Math.abs(bgm.volume - target) < 0.06) { bgm.volume = target; clearInterval(fadeTimer); then && then(); }
+      // iOS는 볼륨을 바꿀 수 없어서(항상 1) 페이드가 끝나지 않는다 → 바로 끝낸다
+      if (Math.abs(bgm.volume - target) < 0.06 || bgm.volume === before || ++n > 40) { bgm.volume = target; clearInterval(fadeTimer); then && then(); }
     }, 40);
   }
   let plMode = null;   // 플레이리스트: null(자동) | 'bgm' | 'off' | 트랙 id
+  // 배경 음악을 틀어도 되는 화면인가 (재생 요청이 늦게 끝나도 다시 확인한다: 코스로 들어가는 탭이 음악을 켜던 문제)
+  function bgmAllowed() {
+    return musicOn && (!plMode || plMode === 'bgm') && !['run', 'to'].includes(document.body.dataset.screen) && $('#music-sheet').hidden;
+  }
   function musicPlay() {
-    if (plMode && plMode !== 'bgm') return;
-    if (!musicOn || document.body.dataset.screen === 'to' || !$('#music-sheet').hidden) return;
-    if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => { if (!plMode || plMode === 'bgm') fadeTo(0.7); else bgmOff(); }).catch(() => {}); }
+    if (!bgmAllowed()) return;
+    if (bgm.paused) { bgm.volume = 0; bgm.play().then(() => { if (bgmAllowed()) fadeTo(0.7); else bgmOff(); }).catch(() => {}); }
     else fadeTo(0.7);
   }
   function musicStop() { if (!bgm.paused) fadeTo(0, () => bgm.pause()); }
@@ -109,7 +108,8 @@
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
-    if (id === 'to') { musicStop(); prepareRun(); } else musicPlay();
+    if (id === 'to') prepareRun();
+    if (id === 'run' || id === 'to') musicStop(); else musicPlay();
     if (id === 'run') showMe();
     const scr = document.getElementById(id); if (scr) scr.scrollTop = 0;
     syncNavBg();
@@ -289,9 +289,6 @@
     $('#desk-art').setAttribute('viewBox', `${b.x - m} ${b.y - m} ${b.w + m * 2} ${b.h + m * 2}`);
     $('#desk-art-path').setAttribute('d', r.d);
     $('#desk-art-name').innerHTML = `<b>${course.level.split(' ')[0]}</b>${course.name}`;
-    // PC 배경의 스티커 포즈는 난이도마다 하나 (쉬움 달리기 · 중간 점프 · 어려움 리프)
-    const stk = $('#desk-sticker'), pose = { easy: 'fig-run', normal: 'fig-jump', hard: 'fig-dance' }[course.tier];
-    if (stk.dataset.fig !== pose) { stk.dataset.fig = pose; stk.innerHTML = ''; hydrateFigs($('#desk')); }
     renderPanel();
     $('.steps [data-go="to"]').disabled = false;
   }

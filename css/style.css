@@ -71,7 +71,6 @@ body[data-screen="to"] .steps button[aria-current="step"] { background: var(--li
 .nav-btn { font-family: var(--sans); letter-spacing: 0; border-color: transparent; padding: 2px 6px; }
 .music-btn { font-size: 15px; border-color: currentColor; width: 28px; height: 24px; padding: 0; }
 .music-btn[aria-pressed="false"] { opacity: .35; text-decoration: line-through; }
-body[data-screen="about"] .nav-btn[data-go="about"] { border-color: currentColor; }
 
 /* ---------- 공통 ---------- */
 .screen { display: none; position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: calc(var(--nav-h) + 16px) 20px 28px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
