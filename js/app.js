@@ -370,7 +370,7 @@
       combo: 0, maxCombo: 0, fever: false, count: { perfect: 0, good: 0, miss: 0, break: 0 }, splitKm: 1
     };
     engine.start(music().bpm, music().track, { countIn: 4 });
-    engine.fever = false;
+    engine.setTier(0);
     requestAnimationFrame(loop);
   }
 
@@ -449,7 +449,9 @@
     else record(0.3, 'BREAK');
   }
 
-  /* 콤보 16부터 FEVER: 속도 +12%, 음악에 하이햇·라이드가 더해지고 길이 빛난다. MISS·BREAK면 끝 */
+  /* 콤보에 따라 음악이 쌓인다(TFT 시즌 10·19식 레이어 단계): 콤보 8이면 코드·오픈 하이햇(LAYER UP),
+   * 16부터 FEVER — 훅 멜로디·라이드가 더해지고 속도 +12%, 길이 빛난다. MISS·BREAK면 콤보와 함께 음악도 얇아진다 */
+  const LAYER_AT = 8;
   const FEVER_AT = 16;
   function record(score, label) {
     run.scores.push(score);
@@ -457,9 +459,14 @@
     run.count[k] = (run.count[k] || 0) + 1;
     if (k === 'miss' || k === 'break') run.combo = 0; else run.combo++;
     run.maxCombo = Math.max(run.maxCombo, run.combo);
-    const fever = run.combo >= FEVER_AT;
+    const tier = run.combo >= FEVER_AT ? 2 : run.combo >= LAYER_AT ? 1 : 0;
+    if (tier !== engine.tierWanted) {
+      if (tier === 1 && engine.tierWanted === 0) toast('LAYER UP');
+      engine.setTier(tier);
+    }
+    const fever = tier === 2;
     if (fever !== run.fever) {
-      run.fever = fever; engine.fever = fever;
+      run.fever = fever;
       stage.classList.toggle('fever', fever);
       if (fever) toast('FEVER! 속도 UP');
     }
@@ -642,7 +649,7 @@
       maxCombo: run.maxCombo, count: { ...run.count },
       track: music().track.name, bpm: music().bpm
     };
-    engine.fever = false;
+    engine.setTier(0);
     $('.steps [data-go="rave"]').disabled = false;
     toast(`${course.venue.name}`);
     setTimeout(() => { showResult(); go('rave'); }, 900);
@@ -777,7 +784,7 @@
     let from = 0;
     if (!plCache[id]) {
       engine.unlock();
-      engine.start(t.bpm, t, { barOffset: ARRANGE.intro });
+      engine.start(t.bpm, t, { barOffset: ARRANGE.intro, autoTier: true });
       plLive = id;
       mediaSession(id); renderPlaylist();
       await plMake(id);

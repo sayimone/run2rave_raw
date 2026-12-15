@@ -1,93 +1,242 @@
 /* RUN2RAVE 오리지널 테크노 10곡 — 브라우저에서 실시간 합성 (js/beat.js)
- * 패턴: 한 마디 16스텝. 문자열은 x = 연주, . = 쉼. 음 배열은 루트 기준 반음 수, null = 쉼
- * enter: 레이어가 들어오는 마디 (게임 시작 기준)
- * kit: 곡마다 다른 드럼 소리. 같은 드럼 소리(킥 포함)는 최대 두 곡에서만 쓴다
+ *
+ * 패턴: 한 마디 16스텝. 문자열은 x = 연주, . = 쉼. 16의 배수면 여러 마디 패턴(2·4마디 변주),
+ *       3·5·7처럼 16과 안 맞는 길이면 폴리리듬(4/4 위를 엇갈려 돌며 몇 마디마다 다른 모양이 된다).
+ * prog: 코드 진행 { len: 코드 하나가 몇 마디, roots: 루트 이동(반음), chords: 구성음 }. 베이스·코드·아르프가 따라간다.
+ * 레이어(kit 항목·layers)마다
+ *   tier  — TFT 리믹스 럼블/프리즈매틱 투어처럼 단계별로 쌓이는 층. 0 = 처음부터, 1 = 콤보 8, 2 = 콤보 16(FEVER)
+ *   enter — 인트로에서 들어오는 마디
+ * 곡마다: swing(뒤 16분을 늦추는 정도, 0~0.15) · pump(사이드체인 깊이, 0~1)
+ *
+ * 레이어 구성은 시즌 19처럼 '베이스라인 / 하모니 / 멜로디' 세 갈래를 기본으로,
+ * 티어 0은 킥+베이스+그루브, 티어 1은 오픈 하이햇·코드(하모니), 티어 2는 훅(멜로디)·라이드가 더해진다.
  */
 const _ = null;
+const cat = (...a) => [].concat(...a);
+const R = (p, n) => p.repeat(n);
+
 const TRACKS = [
+  /* ---- 쉬움: 딥·멜로딕·미니멀. 스윙 있는 그루브 ---- */
   {
-    id: 'warmup', name: 'Warm Up', bpm: 120, mood: 'DEEP', root: 33,
+    id: 'warmup', name: 'Warm Up', bpm: 120, mood: 'DEEP', root: 33,   // A 마이너 — Am9 ↔ Fmaj7
+    swing: 0.1, pump: 0.45,
     kick: 'x...x...x...x...', kickType: 'deep',
-    kit: { shaker: 'xxxxxxxxxxxxxxxx', rim: '...x......x..x..', snap: '....x.......x...', conga: '..x..x....x...x.' },
-    bass: { type: 'sub', notes: [0, _, _, _, _, _, 0, _, _, _, 0, _, _, _, _, _], len: 3 },
-    stab: { pattern: '......x.......x.', chords: [[12, 15, 19, 22], [10, 14, 17, 22]], len: 2 },
-    pad: { chords: [[12, 15, 19], [10, 14, 17]] },
-    enter: { bass: 1, stab: 2, pad: 4 }
+    prog: { len: 4, roots: [0, -4], chords: [[0, 3, 7, 10, 14], [0, 4, 7, 11, 14]] },
+    kit: {
+      shaker: { p: 'xxxxxxxxxxxxxxxx', vol: 0.8 },
+      snap: { p: '....x.......x...', enter: 2 },
+      conga: { p: '..x..x....x...x.' + '..x..x...x..x.x.', enter: 1 },
+      ohat: { p: '..x...x...x...x.', tier: 1 },
+      rim: { p: '..x', tier: 1, vol: 0.7 },                      // 3스텝 폴리리듬
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2, vol: 0.8 }
+    },
+    layers: [
+      { kind: 'bass', type: 'sub', len: 3, enter: 1,
+        notes: cat([0, _, _, _, _, _, 0, _, _, _, 0, _, _, _, _, _], [0, _, _, _, _, _, 0, _, _, _, _, _, 7, _, 10, _]) },
+      { kind: 'stab', p: '......x.......x.' + '...x......x...x.', len: 2, enter: 2, cut: [380, 2400] },
+      { kind: 'pad', tier: 1 },
+      { kind: 'blip', tier: 2, vol: 0.11,
+        notes: cat([12, _, _, _, _, _, 19, _, _, _, _, 15, _, _, _, _], [_, _, 17, _, _, _, _, _, 15, _, _, _, 12, _, _, _],
+                   [12, _, _, _, _, _, 19, _, _, _, _, 22, _, _, _, _], [_, _, 19, _, _, 17, _, _, 15, _, _, _, _, _, _, _]) }
+    ]
   },
   {
-    id: 'limelight', name: 'Lime Light', bpm: 122, mood: 'MELODIC', root: 38,
+    id: 'limelight', name: 'Lime Light', bpm: 122, mood: 'MELODIC', root: 38,   // D 마이너 — Dm · Bb · F · C
+    swing: 0.04, pump: 0.55,
     kick: 'x...x...x...x...', kickType: 'deep',
-    kit: { hat: 'x.x.x.x.x.x.x.x.', clap: '....x.......x...' },
-    bass: { type: 'sub', notes: [_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, _], len: 2 },
-    arp: { notes: [24, 27, 31, 34, 31, 27, 24, 22, 24, 27, 31, 36, 31, 27, 24, 19], every: 1, len: 1 },
-    pad: { chords: [[12, 15, 19], [8, 12, 15], [10, 14, 17], [7, 10, 14]] },
-    enter: { bass: 1, arp: 2, pad: 2 }
+    prog: { len: 2, roots: [0, -4, 3, -2], chords: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 10]] },
+    kit: {
+      hat: { p: 'xxxxxxxxxxxxxxxx', vol: 0.8 },
+      clap: { p: '....x.......x...', enter: 2 },
+      ohat: { p: '..x...x...x...x.', tier: 1 },
+      conga: { p: '.x.....x..x.....', tier: 1, vol: 0.6 },
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2, vol: 0.7 }
+    },
+    layers: [
+      { kind: 'bass', type: 'sub', len: 2, enter: 1, notes: [_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, 12] },
+      { kind: 'arp', enter: 2, wave: 'pluck', vol: 0.05, cut: [600, 3800],
+        deg: [0, _, 2, 1, _, 3, _, 2, 0, _, 2, 1, _, 4, _, 3] },
+      { kind: 'pad', tier: 1 },
+      { kind: 'lead', tier: 2, wave: 'saw', vol: 0.045, legato: true, cut: [900, 3200],
+        notes: cat([7, _, _, _, _, _, 5, _, 3, _, _, _, 2, _, _, _], [0, _, _, _, _, _, _, _, _, _, 2, _, 3, _, _, _],
+                   [5, _, _, _, _, _, 3, _, 0, _, _, _, -2, _, _, _], [-4, _, _, _, _, _, _, _, _, _, -2, _, 0, _, _, _],
+                   [3, _, _, _, _, _, 7, _, _, _, _, _, 5, _, 3, _], [0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _],
+                   [-2, _, _, _, _, _, 2, _, _, _, 5, _, _, _, 3, _], [2, _, _, _, _, _, _, _, -2, _, 0, _, 2, _, _, _]) }
+    ]
   },
   {
-    id: 'riverside', name: 'Riverside', bpm: 124, mood: 'MINIMAL', root: 36,
-    kick: 'x...x...x...x..x', kickType: 'tight',
-    kit: { tick: 'x.xx..x.x.xx..x.', shaker: '..x...x...x...x.', rim: '..x..x....x..x..' },
-    bass: { type: 'rolling', notes: [_, _, 0, 0, _, _, 0, _, _, _, 0, 0, _, 3, _, _], len: 1 },
-    blip: { notes: [36, _, _, _, _, _, 43, _, _, _, _, 39, _, _, _, _] },
-    enter: { bass: 1, blip: 2 }
+    id: 'riverside', name: 'Riverside', bpm: 124, mood: 'MINIMAL', root: 36,   // C 마이너 — 거의 한 코드, 리듬으로 움직인다
+    swing: 0.12, pump: 0.35,
+    kick: R('x...x...x...x...', 3) + 'x...x...x...x.x.', kickType: 'tight',
+    prog: { len: 4, roots: [0, 0, 0, -2], chords: [[0, 3, 7, 10]] },
+    kit: {
+      tick: 'x.xx..x.x.xx..x.',
+      shaker: '..x...x...x...x.',
+      rim: { p: '.x..x', enter: 2 },                              // 5스텝 폴리리듬
+      ohat: { p: '..x...x...x...x.', tier: 1, vol: 0.8 },
+      conga: { p: '..x.x..', tier: 1, vol: 0.7 },                  // 7스텝 폴리리듬
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2, vol: 0.6 }
+    },
+    layers: [
+      { kind: 'bass', type: 'rolling', len: 1, enter: 1, cut: [250, 1700],
+        notes: cat([_, _, 0, 0, _, _, 0, _, _, _, 0, 0, _, 3, _, _], [_, _, 0, 0, _, _, 0, _, _, _, 0, 0, _, 3, _, _],
+                   [_, _, 0, 0, _, _, 0, _, _, _, 0, 0, _, 3, _, _], [_, _, 0, 0, _, _, 0, _, _, _, 0, _, 7, _, 5, 3]) },
+      { kind: 'blip', enter: 2, vol: 0.1,
+        notes: [12, _, _, _, _, 19, _, _, _, _, 15, _, _, _, _, _, _, _, 22, _, _, _, _, _] },   // 1.5마디로 돌아 엇갈린다
+      { kind: 'stab', tier: 1, p: '......x.........' + '...........x....', len: 1, cut: [450, 2600] },
+      { kind: 'arp', tier: 2, wave: 'pluck', vol: 0.04, oct: 12, deg: [0, _, 2, _, 1, _, 3] }
+    ]
   },
   /* ---- 보통: 피크 타임. 몰아치는 베이스와 퍼커션 ---- */
   {
-    id: 'nightbus', name: 'Night Bus', bpm: 128, mood: 'DUB DRIVE', root: 31,
+    id: 'nightbus', name: 'Night Bus', bpm: 128, mood: 'DUB DRIVE', root: 31,   // G 마이너 — 덥 코드 Gm9 ↔ Fm9
+    swing: 0.06, pump: 0.55,
     kick: 'x...x...x...x...', kickType: 'muffled',
-    kit: { ohat: '..x...x...x...x.', ride: 'x.x.x.x.x.x.x.x.', snap: '....x.......x...' },
-    bass: { type: 'rolling', notes: [_, 0, 0, _, _, 0, 0, _, _, 0, 0, _, _, 0, 0, _], len: 1 },
-    stab: { pattern: '...x.....x....x.', chords: [[12, 15, 19, 22]], len: 1 },
-    enter: { bass: 1, stab: 2 }
+    prog: { len: 4, roots: [0, -2], chords: [[0, 3, 7, 10, 14]] },
+    kit: {
+      hat: { p: 'x.xxx.xxx.xxx.xx', vol: 0.6 },
+      ohat: '..x...x...x...x.',
+      snap: { p: '....x.......x...', enter: 2 },
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 1 },
+      shaker: { p: 'xxxxxxxxxxxxxxxx', tier: 2, vol: 0.7 }
+    },
+    layers: [
+      { kind: 'bass', type: 'rolling', len: 1, enter: 1, cut: [300, 2000],
+        notes: cat([_, 0, 0, _, _, 0, 0, _, _, 0, 0, _, _, 0, 0, _], [_, 0, 0, _, _, 0, 0, _, _, 0, 0, _, 7, _, 10, _]) },
+      { kind: 'stab', p: '...x.....x....x.' + '...x.....x......', len: 1, enter: 2, cut: [350, 2600] },
+      { kind: 'pad', tier: 1 },
+      { kind: 'lead', tier: 2, wave: 'saw', vol: 0.04, len: 2, oct: 12, cut: [700, 2400],
+        notes: cat([_, _, _, _, _, _, 7, _, _, _, _, _, _, _, _, _], [_, _, _, _, _, _, 10, _, _, _, 5, _, _, _, _, _]) }
+    ]
   },
   {
-    id: 'pulse', name: 'Pulse', bpm: 130, mood: 'PEAK TIME', root: 33,
+    id: 'pulse', name: 'Pulse', bpm: 130, mood: 'PEAK TIME', root: 33,   // A 마이너 — Am · G · F · E
+    swing: 0, pump: 0.6,
     kick: 'x...x...x...x...', kickType: 'punch',
-    kit: { hat: 'xxxxxxxxxxxxxxxx', clap: '....x.......x...', cowbell: '...x......x..x..' },
-    bass: { type: 'rolling', notes: [_, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 12], len: 1 },
-    stab: { pattern: 'x.....x.....x...', chords: [[12, 15, 19], [10, 15, 19]], len: 1 },
-    enter: { bass: 1, metal: 2, stab: 2 }
+    prog: { len: 2, roots: [0, -2, -4, -5], chords: [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7, 10]] },
+    kit: {
+      hat: 'xxxxxxxxxxxxxxxx',
+      clap: '....x.......x...',
+      ohat: { p: '..x...x...x...x.', enter: 2 },
+      cowbell: { p: '...x......x..x..' + '...x......x.....', tier: 1 },
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2 }
+    },
+    layers: [
+      { kind: 'bass', type: 'rolling', len: 1, enter: 1, cut: [320, 2400],
+        notes: cat([_, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 12], [_, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 12],
+                   [_, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 0, _, 0, 0, 12], [_, 0, 0, 0, _, 0, 0, 0, _, 0, 12, 0, _, 12, 10, 7]) },
+      { kind: 'stab', p: 'x.....x.....x...', len: 1, enter: 2, cut: [600, 4000] },   // 3-3-4로 밀고 당기는 코드
+      { kind: 'pad', tier: 1 },
+      { kind: 'arp', tier: 2, wave: 'super', vol: 0.04, len: 2, oct: 12, cut: [1200, 5000],
+        deg: [3, _, _, 2, _, _, 3, _, _, 2, _, _, 1, _, 0, _] }
+    ]
   },
   {
-    id: 'acidrun', name: 'Acid Run', bpm: 132, mood: 'ACID', root: 36,
-    kick: 'x...x...x...x.x.', kickType: 'punch',
-    kit: { crispy: 'xxxxxxxxxxxxxxxx', ohat: '..x...x...x...x.', snare: '....x.......x...' },
-    bass: { type: 'acid', notes: [0, 0, 12, 0, 3, 0, 15, 0, 0, 12, 0, 10, 0, 7, 12, 3], accent: 'x.x...x...x..x..', len: 1, drive: true },
-    enter: { bass: 1, rumble: 2 }
+    id: 'acidrun', name: 'Acid Run', bpm: 132, mood: 'ACID', root: 36,   // C 마이너 — 4마디마다 Eb으로 올라간다
+    swing: 0.06, pump: 0.4,
+    kick: R('x...x...x...x...', 3) + 'x...x...x...x.x.', kickType: 'punch',
+    prog: { len: 4, roots: [0, 3], chords: [[0, 3, 7, 10]] },
+    kit: {
+      crispy: 'xxxxxxxxxxxxxxxx',
+      ohat: { p: '..x...x...x...x.', enter: 2 },
+      snare: { p: '....x.......x...', enter: 2 },
+      clap: { p: '....x.......x...', tier: 1 },
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2, vol: 0.8 }
+    },
+    layers: [
+      { kind: 'bass', type: 'acid', len: 1, drive: true, vol: 0.8, cut: [260, 5200],
+        notes: cat([0, 0, 12, 0, 3, 0, 15, 0, 0, 12, 0, 10, 0, 7, 12, 3], [0, _, 12, 0, 3, _, 15, 12, 0, 12, _, 10, 7, _, 3, 5]),
+        accent: 'x.x...x...x..x..' + 'x...x.x..x...x.x',
+        slide: '..x.......x...x.' + '...x...x....x...' },
+      { kind: 'stab', tier: 1, p: '...x..x....x..x.', len: 1, cut: [400, 2600] },
+      { kind: 'hoover', tier: 2, p: 'x...............' + '................', len: 8 }
+    ]
   },
   {
-    id: 'uphill', name: 'Uphill', bpm: 134, mood: 'HYPNOTIC', root: 33,
+    id: 'uphill', name: 'Uphill', bpm: 134, mood: 'HYPNOTIC', root: 33,   // A 마이너 ↔ G 마이너, 8마디씩
+    swing: 0.03, pump: 0.45,
     kick: 'x...x...x...x...', kickType: 'hard',
-    kit: { tick: 'xxxxxxxxxxxxxxxx', ride: 'x.x.x.x.x.x.x.x.', tom: 'x..x..x...x..x..', conga: '.x..x..x.x..x...' },
-    arp: { notes: [24, 31, 27, 24, 31, 27, 24, 31, 27, 24, 31, 27, 24, 31, 27, 34], every: 1, len: 1, saw: true, vol: 0.04 },
-    enter: { rumble: 1, arp: 1, tom: 2 }
+    prog: { len: 8, roots: [0, -2], chords: [[0, 3, 7, 10]] },
+    kit: {
+      tick: 'xxxxxxxxxxxxxxxx',
+      rumble: { p: '.xxx.xxx.xxx.xxx', enter: 1 }, ohat: { p: '..x...x...x...x.', enter: 2 },
+      tom: { p: '..x.x', enter: 2, vol: 0.8 },                     // 5스텝 폴리리듬
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 1 },
+      conga: { p: '.x..x..', tier: 1 }                             // 7스텝
+    },
+    rumbleVol: 0.2,
+    layers: [
+      { kind: 'arp', wave: 'saw', vol: 0.035, cut: [300, 3200], deg: [0, 2, 1] },     // 3음을 16분으로 → 3:4로 돌아가는 최면
+      { kind: 'bass', type: 'sub', len: 4, enter: 1, notes: [0, _, _, _, _, _, _, _, _, _, 0, _, _, _, _, _] },
+      { kind: 'pad', tier: 1 },
+      { kind: 'arp', tier: 2, wave: 'pluck', vol: 0.03, oct: 12, deg: [4, _, 3, _, 5] }
+    ]
   },
   /* ---- 어려움: 새벽 창고 레이브. 디스토션 킥, 럼블, 애시드, 후버 ---- */
   {
-    id: 'namsan', name: 'Namsan', bpm: 138, mood: 'WAREHOUSE', root: 34,
+    id: 'namsan', name: 'Namsan', bpm: 138, mood: 'WAREHOUSE', root: 34,   // Bb 프리지안 — 반음 위로 긴장
+    swing: 0, pump: 0.5,
     kick: 'x...x...x...x...', kickType: 'industrial',
-    kit: { rumble: '.xxx.xxx.xxx.xxx', crispy: 'x.xxx.xxx.xxx.xx', snare: '....x.......x...', metal: '..x..x....x..x.x' }, rumbleVol: 0.34,
-    riser: 8,
-    bass: { type: 'reese', notes: [_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, 1], len: 2, drive: true },
-    enter: { bass: 1, metal: 1 }
+    prog: { len: 4, roots: [0, 1], chords: [[0, 3, 7]] },
+    kit: {
+      rumble: '.xxx.xxx.xxx.xxx', crispy: 'x.xxx.xxx.xxx.xx',
+      metal: { p: '..x..x....x..x.x', enter: 1 },
+      snare: { p: '....x.......x...', tier: 1 },
+      mohat: { p: '..x...x...x...x.', tier: 2 }
+    },
+    rumbleVol: 0.34,
+    layers: [
+      { kind: 'riser', every: 8 },
+      { kind: 'bass', type: 'reese', len: 2, drive: true, enter: 1,
+        notes: cat([_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, 1], [_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, 1],
+                   [_, _, 0, _, _, _, 0, _, _, _, 0, _, _, _, 0, 1], [_, _, 0, _, _, _, 0, _, _, _, 0, _, 12, _, 13, 1]) },
+      { kind: 'stab', tier: 1, p: '.....x.........x' + '.....x....x.....', len: 1, cut: [350, 2200] },
+      { kind: 'hoover', tier: 2, p: 'x.......x.......', len: 6 }
+    ]
   },
   {
-    id: 'afterburn', name: 'Afterburn', bpm: 142, mood: 'INDUSTRIAL', root: 33,
+    id: 'afterburn', name: 'Afterburn', bpm: 142, mood: 'INDUSTRIAL', root: 33,   // A — 마디마다 반음 위아래
+    swing: 0, pump: 0.45,
     kick: 'x...x...x...x...', kickType: 'industrial',
-    kit: { rumble: '.xxx.xxx.xxx.xxx', mohat: '..x...x...x...x.', burst: '....x.......x..x', metal: '.x..x..x..x..x..' }, rumbleVol: 0.36,
-    bass: { type: 'acid', notes: [0, 12, 0, 13, 0, 12, 15, 0, 0, 12, 0, 13, 0, 24, 12, 13], accent: 'x..x..x.x..x..x.', len: 1, drive: true },
-    hoover: { pattern: 'x...............', chords: [[0, 7, 12], [1, 8, 13]], len: 6 },
-    enter: { bass: 1, hoover: 2 }
+    prog: { len: 1, roots: [0, 1], chords: [[0, 7, 12]] },
+    kit: {
+      rumble: '.xxx.xxx.xxx.xxx', mohat: '..x...x...x...x.',
+      burst: { p: '....x.......x..x', enter: 1 },
+      metal: { p: '.x..x..x..x..x..', enter: 2 },
+      crispy: { p: 'xxxxxxxxxxxxxxxx', tier: 1, vol: 0.7 },
+      ride: { p: 'x.x.x.x.x.x.x.x.', tier: 2 }
+    },
+    rumbleVol: 0.36,
+    layers: [
+      { kind: 'bass', type: 'acid', len: 1, drive: true, cut: [300, 4800],
+        notes: [0, 12, 0, 12, 0, 12, 15, 0, 0, 12, 0, 12, 0, 24, 12, 12],
+        accent: 'x..x..x.x..x..x.', slide: '.....x.......x..' },
+      { kind: 'hoover', enter: 2, p: 'x...............', len: 6 },
+      { kind: 'stab', tier: 1, p: '..x...x...x...x.', len: 1, cut: [500, 3000] },
+      { kind: 'arp', tier: 2, wave: 'saw', vol: 0.03, oct: 12, cut: [1000, 4500],
+        deg: [2, _, 2, 1, _, 2, _, 0, 2, _, 2, 1, _, 3, _, 2] }
+    ]
   },
   {
-    id: 'ravefloor', name: 'Rave Floor', bpm: 145, mood: 'HARD RAVE', root: 38,
+    id: 'ravefloor', name: 'Rave Floor', bpm: 145, mood: 'HARD RAVE', root: 38,   // D — D · C · Bb · C 파워 코드
+    swing: 0, pump: 0.55,
     kick: 'x...x...x...x...', kickType: 'gabber',
-    kit: { mohat: '..x...x...x...x.', burst: '....x.......x...', tom: '............x.xx' },
-    riser: 4,
-    bass: { type: 'rolling', notes: [_, 0, 0, _, _, 0, 0, _, _, 0, 0, _, _, 0, 0, 12], len: 1, drive: true },
-    hoover: { pattern: 'x.....x.....x...', chords: [[0, 7, 12], [-2, 5, 10], [-4, 3, 8], [-2, 5, 10]], len: 4 },
-    arp: { notes: [24, 31, 36, 31, 24, 31, 36, 39, 24, 31, 36, 31, 22, 29, 34, 29], every: 1, len: 1, saw: true, vol: 0.035 },
-    enter: { bass: 1, hoover: 1, arp: 2 }
+    prog: { len: 1, roots: [0, -2, -4, -2], chords: [[0, 7, 12]] },
+    kit: {
+      mohat: '..x...x...x...x.',
+      burst: { p: '....x.......x...', enter: 1 },
+      tom: { p: '............x.xx', tier: 1 },
+      crispy: { p: 'xxxxxxxxxxxxxxxx', tier: 2, vol: 0.7 }
+    },
+    layers: [
+      { kind: 'riser', every: 4 },
+      { kind: 'bass', type: 'rolling', len: 1, drive: true, enter: 1, notes: [_, 0, 0, _, _, 0, 0, _, _, 0, 0, _, _, 0, 0, 12] },
+      { kind: 'hoover', enter: 1, p: 'x.....x.....x...', len: 4 },
+      { kind: 'arp', tier: 1, wave: 'pluck', vol: 0.04, cut: [700, 4200],
+        deg: [0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 1, 0, 1, 2, 4] },
+      { kind: 'lead', tier: 2, wave: 'super', vol: 0.04, len: 2,
+        notes: cat([12, _, _, 12, _, _, 10, _, _, 7, _, _, 5, _, 7, _], [12, _, _, 12, _, _, 15, _, _, 14, _, _, 10, _, _, _]) }
+    ]
   }
 ];
 
