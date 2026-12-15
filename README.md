@@ -15,8 +15,8 @@
 | --- | --- | --- |
 | 01 RUN | 서울 외곽선 지도 | 코스 고르기, 음악 10곡 중 선택, BPM 슬라이더로 내 페이스에 맞추기 |
 | 02 TO | 출발 전에 게임 속도(실제 러닝 속도의 ×5 · 10 · 20배)를 고르고 예상 시간을 확인 → 러닝 게임 (오른쪽 아래 ⏸/▶ 또는 Esc, P로 일시정지 · 왼쪽 아래 −/+로 BPM) | 실제 코스 지도 위를 달림. 지도에는 건물 블록·한강·하천·호수·산(숲 면)이 깔리고, 코스 주변 실제 시설(화장실·음수대·편의점·지하철역·전망대·명소·운동기구, OpenStreetMap)을 표시. 100m마다 눈금. 링이 겹칠 때 탭(Space), 오르막은 HOLD, 8콤보부터 음악에 코드·오픈 하이햇 층, 16콤보부터 FEVER(속도 +12%, 훅 멜로디·라이드 추가. 미스하면 음악도 다시 얇아짐). 1km마다 구간 페이스 |
-| 03 RAVE | 베뉴 도착 | 요약(등급 S~D · 달린 코스 · 정확도) → 표(평균 속도·거리·페이스·실제 기록·최대 콤보·판정 수·게임 속도), 축하 효과, 이름 넣고 입장권 PNG 저장, 플레이리스트 |
-| 소개 | 비핸스식 케이스 스터디 | 커버 → 프로젝트 정보 → Overview → Concept → Identity(로고·피규어·컬러·서체) → Experience(코스 10곳) → Sound(곡 10개) → Applications(목업) → Difference → CREDITS |
+| 03 RAVE | 베뉴 도착 · 엔딩 곡 You Know Me | 요약(등급 S~D · 달린 코스 · 정확도) → 표(평균 속도·거리·페이스·실제 기록·최대 콤보·판정 수·게임 속도), 축하 효과, 이름 넣고 입장권 PNG 저장(스텁에 등급, 라임 요소는 난이도 색: 쉬움 라임·보통 블루·어려움 핑크), 플레이리스트 |
+| 소개 | 비핸스식 케이스 스터디 | 커버 → 프로젝트 정보 → Overview → Concept → Identity(로고·피규어·컬러·서체) → Experience(코스 10곳) → Sound(곡 10개) → Applications(목업) → CREDITS |
 
 ## 코스와 가상 베뉴
 
@@ -109,7 +109,7 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 - [x] 피규어·심볼 '2'를 원본 SVG로 교체
 - [x] 시그니처·워드마크·약칭형·심볼을 Figma 브랜드 매뉴얼의 원본 벡터로 교체 (`assets/svg/brand/`, 스프라이트 `r2r-sig` · `r2r-stack` · `r2r-short` · `r2r-symbol`, 입장권은 `js/brand.js` 패스)
 - [x] 첫 화면과 PC 배경은 비우고, 브랜드 포즈 한 장만 스티커처럼(굵은 컷 라인) 둠: 첫 화면은 달리기 포즈, PC 배경은 코스 사진 위에 난이도별 포즈
-- [x] 서체·색을 브랜드 매뉴얼 기준으로: Unbounded + Noto Sans KR, #EBFF50 · #0A0A0A · #EEEEEE · #3E5FD8 · #F04BA6 · #8EE000
+- [x] 서체·색을 브랜드 매뉴얼 기준으로: Unbounded + Noto Sans KR (작은 한글·UI는 Pretendard), #EBFF50 · #0A0A0A · #EEEEEE · #3E5FD8 · #F04BA6 · #8EE000
 - [x] 코스 경로를 OpenStreetMap 실제 길 데이터로 교체 (`data/osm-export.geojson` → `tools/build_routes.py`)
 - [x] 코스 10개로 확장 (추가 7코스: OSM API에서 받은 길로 경로 계산 → `data/new-routes-raw.json` → `tools/build_new_routes.py` → `tools/build_elevation.py`)
 - [ ] 코스별 배경 일러스트 (철길·동네 / 강변·다리 / 숲·언덕)
@@ -120,8 +120,7 @@ Settings → Pages → Branch `main` / `(root)` → Save. 잠시 뒤 `https://<�
 - RUN2RAVE는 수업 과제를 위해 만든 **가상의 브랜드**이며, 같은 이름의 실제 행사·단체와 관련이 없다. 코스 끝 레이빙 베뉴도 모두 가상의 장소다.
 - 브랜드 기획·디자인 시스템(로고, 심볼, 피규어): Team 3 브랜드 프로포절 A안 '살아있는 내면의 공명'
 - 지도 데이터: © OpenStreetMap contributors (ODbL) · 고도: NASA SRTM
-- 테크노 10곡: 생성형 AI **Claude**(Anthropic)로 작곡·사운드 설계 코드를 만들고 Team 3이 선곡·편집, Web Audio API로 실시간 합성 (소개 화면 CREDITS · RAVE 플레이리스트에도 표기)
-- 개발: Team 3 · AI 코딩 보조 Claude(Anthropic)
+- AI: Claude (Anthropic) — 테크노 10곡 작곡·사운드, 코딩 (사이트에는 CREDITS와 플레이리스트에 한 줄로 표기)
 - 배경 음악: Jeremy Black, "You Know Me" (사용 조건 확인 필요)
 - 폰트: Unbounded, Noto Sans KR (SIL Open Font License)
 - 코스 사진: Wikimedia Commons (사진마다 저작자·라이선스는 `js/photos.js`와 소개 화면 CREDITS)

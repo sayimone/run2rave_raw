@@ -105,7 +105,7 @@
     if (id === 'to' && !course) id = 'run';
     if (document.body.dataset.screen === 'to' && id !== 'to') stopRun();
     if (id !== 'rave' && plMode) plStop();
-    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) $('#rave').dataset.venue = '';  renderPlaylist(); }
+    if (id === 'rave') { $('#rave').classList.toggle('empty', !result); if (!result) { $('#rave').dataset.venue = ''; delete document.body.dataset.tier; }  renderPlaylist(); }
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
@@ -358,6 +358,8 @@
 
   function startRun() {
     engine.unlock();
+    // 엔딩 곡을 나중에(탭 없이) 틀 수 있도록, 출발 탭 안에서 오디오를 한 번 깨워 둔다(모바일 자동 재생 제한)
+    if (bgm.paused) { bgm.muted = true; bgm.play().then(() => { if (document.body.dataset.screen === 'to') bgm.pause(); bgm.muted = false; }).catch(() => { bgm.muted = false; }); }
     $('#ready').hidden = true;
     const c = course;
     run = {
@@ -639,6 +641,13 @@
     run.done = true;
     engine.stop();
     engine.finale();
+    // 엔딩: You Know Me를 처음부터, 피날레 킥이 끝날 즈음 올린다
+    if (musicOn) {
+      plMode = null;
+      clearInterval(fadeTimer);
+      bgm.muted = false; bgm.currentTime = 0; bgm.volume = 0;
+      bgm.play().then(() => setTimeout(() => fadeTo(0.75), 450)).catch(() => {});
+    }
     const avg = run.speedTime / run.elapsed;
     const a = Math.round(acc * 100);
     result = {
@@ -659,6 +668,7 @@
   function showResult() {
     const v = result.course.venue;
     $('#rave').dataset.venue = v.style;
+    document.body.dataset.tier = result.course.tier;      // 이 화면의 라임 요소가 난이도 색으로
     $('#res-grade').textContent = result.grade;
     $('#res-grade').dataset.g = result.grade;
     $('#res-course').innerHTML = `<span>${result.course.level}</span>${result.course.name}`;
@@ -721,7 +731,7 @@
   function plInfo(id) {
     if (id === 'bgm') return { title: BGM_INFO.name, artist: BGM_INFO.by };
     const t = TRACKS.find((x) => x.id === id);
-    return { title: t.name, artist: `RUN2RAVE · AI 작곡 · ${t.bpm} BPM` };
+    return { title: t.name, artist: `RUN2RAVE · ${t.bpm} BPM` };
   }
   function renderPlaylist() {
     const now = plNow();
@@ -845,23 +855,16 @@
   bgm.addEventListener('play', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
   bgm.addEventListener('pause', () => { if (document.body.dataset.screen === 'rave') renderPlaylist(); });
 
-  function ticketNo() {
-    let n = Math.floor(Math.random() * 900) + 100;
-    try {
-      n = (Number(localStorage.getItem('r2r-no')) || 0) + 1;
-      localStorage.setItem('r2r-no', String(n));
-    } catch (e) { /* 저장소를 못 쓰면 임의 번호 */ }
-    return String(n).padStart(3, '0');
-  }
-
   function makeTicket() {
     const d = new Date();
-    drawTicket($('#ticket'), {
+    const draw = () => drawTicket($('#ticket'), {
       ...result,
       name: ($('#runner-name').value.trim() || 'RUNNER'),
-      no: result.no || (result.no = ticketNo()),
       date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
     });
+    draw();
+    // 웹폰트가 늦게 오면 다 받은 뒤 한 번 더 그린다
+    if (document.fonts && document.fonts.load) Promise.all(TICKET_FONTS.map((f) => document.fonts.load(f))).then(draw, () => {});
   }
 
   $('#runner-name').addEventListener('input', () => result && makeTicket());

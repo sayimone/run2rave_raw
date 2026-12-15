@@ -669,3 +669,22 @@ body.intro-on .home-sticker, body.intro-on .home-word { animation: none; }
   :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.no-photo .desk-sticker { opacity: 1; }
   .desk.no-photo .desk-sticker { color: var(--lime); --star: var(--black); }
 }
+
+/* ---------- RAVE: 라임 요소를 코스 난이도 색으로 (쉬움 라임 · 보통 블루 · 어려움 핑크) ---------- */
+body[data-tier="easy"] { --hi: var(--lime); }
+body[data-tier="normal"] { --hi: var(--blue); }
+body[data-tier="hard"] { --hi: var(--pink); }
+body[data-screen="rave"] #rave .btn:not(.ghost) { color: var(--hi, var(--lime)); }
+body[data-screen="rave"] .steps button[aria-current="step"] { color: var(--hi, var(--lime)); }
+body[data-screen="rave"] .pl { --accent: var(--hi, var(--lime)); }
+/* RAVE 서체: 숫자·라틴 Unbounded, 큰 한글 Noto Sans KR, 작은 한글은 Pretendard로 또렷하게 */
+#rave :is(.res-detail dt, .res-acc, .pl .tt small, .pl-credit, .name-input, .rave-actions .btn) { font-family: 'Pretendard Variable', Pretendard, var(--sans); }
+#rave .res-detail dt { font-weight: 600; letter-spacing: -.01em; }
+#rave .rave-actions .btn { font-weight: 700; letter-spacing: -.02em; }
+#rave .res-course span, #rave .res-detail dd small { letter-spacing: .08em; }
+/* 서체 견본 3종, 크레딧 한 줄 */
+.bh-type { grid-template-columns: repeat(3, 1fr); }
+.bh-type p { font-size: 40px; }
+.t-pre { font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 800; letter-spacing: -.03em; }
+.pl-credit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bh-type b { font-size: 12px; letter-spacing: -.02em; }
