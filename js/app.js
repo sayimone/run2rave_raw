@@ -55,7 +55,7 @@
   let run = null;        // 진행 중인 게임 상태
   let result = null;     // 마지막 결과
 
-  /* ---------- 배경 음악: 코스 화면(RUN 코스 고르기 · TO 달리기)에서는 끈다 ---------- */
+  /* ---------- 배경 음악(You Know Me): 홈·코스 고르기·RAVE에서 나오고, 본게임(TO)에서만 끈다 ---------- */
   const bgm = $('#bgm');
   let musicOn = true;
   try { musicOn = localStorage.getItem('r2r-music') !== 'off'; } catch (e) { /* 저장소 없음 */ }
@@ -73,7 +73,7 @@
   let plMode = null;   // 플레이리스트: null(자동) | 'bgm' | 'off' | 트랙 id
   // 배경 음악을 틀어도 되는 화면인가 (재생 요청이 늦게 끝나도 다시 확인한다: 코스로 들어가는 탭이 음악을 켜던 문제)
   function bgmAllowed() {
-    return musicOn && (!plMode || plMode === 'bgm') && !['run', 'to'].includes(document.body.dataset.screen) && $('#music-sheet').hidden;
+    return musicOn && (!plMode || plMode === 'bgm') && document.body.dataset.screen !== 'to' && $('#music-sheet').hidden;
   }
   function musicPlay() {
     if (!bgmAllowed()) return;
@@ -109,7 +109,7 @@
     document.body.dataset.screen = id;
     $$('.steps button').forEach((b) => b.setAttribute('aria-current', b.dataset.go === id ? 'step' : 'false'));
     if (id === 'to') prepareRun();
-    if (id === 'run' || id === 'to') musicStop(); else musicPlay();
+    if (id === 'to') musicStop(); else musicPlay();
     if (id === 'run') showMe();
     const scr = document.getElementById(id); if (scr) scr.scrollTop = 0;
     syncNavBg();
@@ -333,6 +333,7 @@
     stopRun();
     const c = course;
     $('#to').dataset.course = c.id;
+    $('#hud-mix').dataset.tier = '0'; $('#hud-mix').dataset.sec = 'INTRO'; $('#mix-sec').textContent = 'INTRO';
     $('#ready-name').textContent = `${c.level} · ${c.name}`;
     $('#ready-track').textContent = `${c.from} → ${c.to} · ${c.distanceKm.toFixed(1)}KM`;
     $('#bpm-now').textContent = music().bpm;
@@ -460,14 +461,14 @@
     run.maxCombo = Math.max(run.maxCombo, run.combo);
     const tier = run.combo >= FEVER_AT ? 2 : run.combo >= LAYER_AT ? 1 : 0;
     if (tier !== engine.tierWanted) {
-      if (tier === 1 && engine.tierWanted === 0) toast('LAYER UP');
+      if (tier === 1 && engine.tierWanted === 0) toast('LAYER 2 — HARMONY');
       engine.setTier(tier);
     }
     const fever = tier === 2;
     if (fever !== run.fever) {
       run.fever = fever;
       stage.classList.toggle('fever', fever);
-      if (fever) toast('FEVER! 속도 UP');
+      if (fever) toast('LAYER 3 — FULL MIX · PACE +12%');
     }
     const hc = $('#hud-combo');
     hc.hidden = run.combo < 2;
@@ -518,6 +519,10 @@
       $('#count').textContent = 'GO';
       setTimeout(() => ($('#count').textContent = ''), 400);
     }
+    // 믹스 표시: 지금 곡 구간(인트로·그루브·드롭·브레이크)과 쌓인 레이어 수
+    const sec = engine.sectionAtBeat(cur).toUpperCase(), mix = $('#hud-mix');
+    if (mix.dataset.sec !== sec) { mix.dataset.sec = sec; $('#mix-sec').textContent = sec; }
+    if (mix.dataset.tier !== String(engine.curTier)) mix.dataset.tier = String(engine.curTier);
 
     // 노트 타이밍에 러너를 둘러싼 원이 반짝인다
     if (cur > run.flashed) {

@@ -687,3 +687,74 @@ body[data-screen="rave"] .pl { --accent: var(--hi, var(--lime)); }
 .t-pre { font-family: 'Pretendard Variable', Pretendard, sans-serif; font-weight: 800; letter-spacing: -.03em; }
 .pl-credit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bh-type b { font-size: 12px; letter-spacing: -.02em; }
+
+/* ---------- PC: 크레딧은 사진 오른쪽 아래에 작게 ---------- */
+.desk-foot { display: none; }
+@media (min-width: 700px) {
+  .desk-foot { display: block; position: absolute; right: 2vw; bottom: 2.2vh; z-index: 2; max-width: 34vw; text-align: right;
+    font-family: 'Pretendard Variable', Pretendard, var(--sans); font-size: 10.5px; line-height: 1.5; color: var(--white);
+    opacity: 0; pointer-events: none; transition: opacity .4s; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  :is(body[data-screen="run"], body[data-screen="to"], body[data-screen="rave"]) .desk.has-photo .desk-foot { opacity: .62; pointer-events: auto; }
+  .desk-foot:hover { opacity: 1 !important; }
+  .desk-foot .desk-credit { display: block; max-width: none; margin: 0; opacity: 1; font-size: inherit; }
+  .desk-foot p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ==========================================================================
+   본게임(TO) 화면 v2 — 장난감 같은 요소를 걷어내고 음악 장비처럼 차분하게
+   얇은 선 · 작은 대문자 라벨 · 반짝임/튀는 애니메이션 최소화 · 지금 곡 구간과 레이어를 보여 준다
+   ========================================================================== */
+#to .stage { background: #0c0c0c; border-radius: 18px; }
+/* 링: 굵은 형광 테두리 대신 가는 선 */
+#to .ring.target { border: 1.5px solid rgba(238,238,238,.32); }
+#to .ring.approach { border: 1.2px solid var(--accent); }
+#to .ring.approach.hold { border-width: 5px; }
+#to .ring.flash { border: 1.5px solid var(--accent); }
+#to .hold-ring circle { stroke-width: 4; }
+/* 링 안의 사람 피규어 대신 위치 점 하나 */
+#to .runner { opacity: 0; }
+#to .beat-zone::before { content: ''; position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 4px rgba(12,12,12,.9); z-index: 3; }
+/* 판정·콤보: 작은 자간 라벨 */
+#to .judge { top: 74px; font-family: var(--cond); font-weight: 600; font-size: 11px; letter-spacing: .28em; text-indent: .28em; }
+#to .judge.good { color: rgba(238,238,238,.8); }
+#to .combo { top: 94px !important; background: none !important; padding: 0 !important; text-shadow: none; font-family: var(--cond); font-weight: 700;
+  font-size: 15px !important; color: var(--white); letter-spacing: .02em; }
+#to .combo small { font-size: 8px; letter-spacing: .24em; opacity: .55; margin-left: 4px; }
+#to .combo.pop { animation: none; }
+#to .cue { top: -96px; font-weight: 700; font-size: 11px; letter-spacing: .24em; }
+#to .cue b { font-size: 18px; letter-spacing: 0; }
+/* 카운트인 숫자: 화면을 덮지 않게 */
+#to .count { top: 50%; font-weight: 600; font-size: 34px; color: var(--white); letter-spacing: .04em; margin-top: -110px; }
+/* 알림: 형광 알약 → 가는 선 위 작은 대문자 */
+#to .toast { background: none; color: var(--accent); border-left: 2px solid var(--accent); border-radius: 0; padding: 2px 0 2px 8px;
+  font-family: var(--cond); font-weight: 600; font-size: 9.5px; letter-spacing: .2em; }
+/* FEVER: 번쩍이는 글로우 대신 가는 테두리 */
+#to .stage.fever { box-shadow: inset 0 0 0 1px var(--accent); }
+#to .stage.fever .route-glow { animation: none; opacity: .18; }
+/* 지도 위 시설 표시: 작고 옅게 */
+#to .poi-l { font-size: 10px; font-weight: 500; fill: #aaa; opacity: .6; }
+#to .poi { opacity: .75; }
+#to .poi-g { font-size: 8px; }
+#to .mk-label { font-weight: 500; }
+/* 조작: 꽉 찬 형광 버튼 대신 어두운 원 */
+#to .play-btn { background: rgba(20,20,20,.9); border: 1px solid #3a3a3a; }
+#to .play-btn::before, #to .play-btn::after { background: var(--white); width: 3px; }
+#to .play-btn.paused::before { border-color: transparent transparent transparent var(--white); background: none; width: 0; }
+#to .bpm-ctl { background: rgba(20,20,20,.9); border: 1px solid #3a3a3a; }
+#to .bpm-ctl button { background: none; font-weight: 400; }
+#to .bpm-ctl b { color: var(--white); }
+#to .hud-mul { background: none; color: #9a9a9a; border: 1px solid #3a3a3a; font-weight: 600; letter-spacing: .06em; }
+#to .hud-speed span { font-weight: 700; letter-spacing: -.02em; }
+#to .hud-speed small { letter-spacing: .14em; color: #9a9a9a; }
+/* 믹스 표시: 곡 구간 + 레이어 세 칸 (콤보 8·16에서 차오른다) */
+.hud-mix { margin-left: auto; display: flex; align-items: center; gap: 3px; font-family: var(--cond); }
+.hud-mix b { font-weight: 600; font-size: 9px; letter-spacing: .22em; color: #9a9a9a; margin-right: 6px; }
+.hud-mix i { width: 14px; height: 4px; background: #2e2e2e; border-radius: 1px; transition: background .3s; }
+.hud-mix i:nth-of-type(1) { background: var(--accent); }
+.hud-mix:is([data-tier="1"], [data-tier="2"]) i:nth-of-type(2) { background: var(--accent); }
+.hud-mix[data-tier="2"] i:nth-of-type(3) { background: var(--accent); }
+#to .hud-mul { margin-left: 8px; }
+/* 준비 화면 */
+#to .overlay { background: rgba(8,8,8,.92); }
+#to .speed-opts button { border-width: 1px; font-weight: 600; }
